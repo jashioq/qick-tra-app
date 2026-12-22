@@ -53,6 +53,10 @@ private val FACE_GLOW_SPREAD = 1.dp
 // most. 0.1 is 10% brighter.
 private const val FACE_LIGHT_MIN = 0.1f
 private const val FACE_LIGHT_MAX = 0.4f
+// How strong the reflections, the bezel light and the glow are, from the least light on the button
+// to the most. 0 is off, and higher is brighter. FACE_TINT follows it too.
+private const val EFFECT_LIGHT_MIN = 0.15f
+private const val EFFECT_LIGHT_MAX = 1f
 // Tint: how much the face fills with the light's color, from 0 (none) to 1.
 private const val FACE_TINT = 0f
 
@@ -131,6 +135,8 @@ private fun DrawScope.drawGlassPill(
     shader.setUniform("faceGrain", FACE_GRAIN)
     shader.setUniform("faceLightMax", FACE_LIGHT_MAX)
     shader.setUniform("brightest", settings.brightness.endInclusive)
+    shader.setUniform("effectLightMin", EFFECT_LIGHT_MIN)
+    shader.setUniform("effectLightMax", EFFECT_LIGHT_MAX)
     shader.setUniform("outerSoftness", OUTER_SOFTNESS.toPx())
     shader.setUniform("reflectionFade", REFLECTION_FADE.toPx())
 

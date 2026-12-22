@@ -16,6 +16,8 @@ uniform float faceTint;
 uniform float faceGrain;
 uniform float faceLightMax;
 uniform float brightest;
+uniform float effectLightMin;
+uniform float effectLightMax;
 uniform float faceGlow;
 uniform float faceGlowSpread;
 uniform float outerSoftness;
@@ -42,8 +44,11 @@ half4 main(float2 coord) {
     // Length 0 with the light right behind the button, near 1 with the light far to one side.
     float2 lean = toLight / sqrt(dot(toLight, toLight) + depth * depth);
     float away = length(toLight) / reach;
-    float strength = sqrt(brightness) * exp(-1.5 * away * away);
-    // Reflections have the hue and saturation the light shows on the sheet, only brighter.
+    // How much the light reaches the button: 1 right behind it and at full brightness, near 0 far away.
+    float reached = clamp(brightness / max(brightest, 0.01), 0.0, 1.0) * exp(-4.5 * away * away);
+    // How strong the reflections and other light effects are, following the light like the face does.
+    float strength = mix(effectLightMin, effectLightMax, reached);
+    // The light's color for tinting the face: the hue and saturation it shows on the sheet, only brighter.
     float3 seen = mix(sheetColor, mix(lightColor, float3(1.0), 0.25), 0.9 * clamp(brightness, 0.01, 1.0));
     float3 tone = seen / max(seen.r, max(seen.g, seen.b));
     float facing = dot(side, lean);
@@ -70,8 +75,6 @@ half4 main(float2 coord) {
 
     // How the face is painted, easing into the bezel's own lift towards the edge.
     float face = 1.0 - slope;
-    // How much the light reaches the face: 1 right behind it and at full brightness, near 0 far away.
-    float reached = clamp(brightness / max(brightest, 0.01), 0.0, 1.0) * exp(-4.5 * away * away);
     // What is behind each point of the face, brightened: by faceLightMin with no light on it, and by
     // faceLightMax with the light right behind.
     float lift = mix(faceLightMin, faceLightMax, reached);
@@ -85,8 +88,9 @@ half4 main(float2 coord) {
     float along = dot(p, axis) / dot(halfSize, abs(axis));
     float facingEnd = smoothstep(-1.0, 1.0, along);
     float curve = smoothstep(0.0, 0.5, slope);
-    color *= 1.0 - 0.35 * band * sideways * (1.0 - facingEnd) * curve;
-    color = mix(color, tone, clamp(0.3 * band * sideways * strength * facingEnd * facingEnd * curve, 0.0, 1.0));
+    float dimming = strength / max(effectLightMax, 0.01);
+    color *= 1.0 - 0.35 * band * sideways * dimming * (1.0 - facingEnd) * curve;
+    color *= 1.0 + 0.2 * band * sideways * strength * facingEnd * facingEnd * curve;
 
     // Reflection of the light on the curved surface: a soft streak with a brighter core.
     float3 source = normalize(float3(light - coord, depth * 0.5));
@@ -123,8 +127,9 @@ half4 main(float2 coord) {
     float kept = reflectionFade > 0.0 ? smoothstep(0.0, reflectionFade, -d) : 1.0;
     // A glow round the face, sharp against it and fading outwards, to crisp up its edge.
     float lit = reflected * kept + around * faceGlow * (1.0 + 0.4 * facing);
-    // Blending towards the tone, not adding to it, so the hue cannot drift.
-    color = mix(color, tone, clamp(lit * strength, 0.0, 1.0));
+    // Reflections brighten what is there by a share of it, as the face does, so they rise and fall
+    // with the light and keep its hue.
+    color *= 1.0 + lit * strength;
 
     // The outer edge eases into the sheet instead of ending in a line.
     float solid = smoothstep(0.0, max(outerSoftness, 0.5), -d);
@@ -140,7 +145,7 @@ half4 main(float2 coord) {
     float3 least = under + (asFace - under) / max(solid, 0.75);
     color = mix(color, max(color, least), inwards);
     // The far side goes on after that limit, which would otherwise swallow anything this faint.
-    color = mix(color, tone, clamp(farSide * kept * strength, 0.0, 1.0));
+    color *= 1.0 + farSide * kept * strength;
     color += dither(coord);
     return half4(float4(clamp(color, 0.0, 1.0), 1.0) * opacity);
 }
