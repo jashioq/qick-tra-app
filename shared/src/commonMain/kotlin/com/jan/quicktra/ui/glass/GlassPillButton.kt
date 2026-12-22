@@ -47,9 +47,11 @@ private val FACE_GLOW_SPREAD = 1.dp
 
 // How the flat face is painted over the sheet.
 // Brightness: 0 matches the sheet, 0.3 is clearly raised, negative is darker.
-private const val FACE_BRIGHTNESS = 0.08f
+private const val FACE_BRIGHTNESS = 0f
 // Tint: how much the face fills with the light's color, from 0 (none) to 1.
 private const val FACE_TINT = 0f
+// The most the light brightens the face over what is behind it: 0.5 is 50% brighter, 0 is off.
+private const val FACE_LIGHT = 0.5f
 
 // Pressing flattens the curve to this fraction of its width.
 private const val PRESSED_BEVEL = 0.6f
@@ -118,6 +120,8 @@ private fun DrawScope.drawGlassPill(
     shader.setUniform("faceGlowSpread", FACE_GLOW_SPREAD.toPx())
     shader.setUniform("faceBrightness", FACE_BRIGHTNESS)
     shader.setUniform("faceTint", FACE_TINT)
+    shader.setUniform("faceLight", FACE_LIGHT)
+    shader.setUniform("brightest", settings.brightness.endInclusive)
     shader.setUniform("outerSoftness", OUTER_SOFTNESS.toPx())
     shader.setUniform("reflectionFade", REFLECTION_FADE.toPx())
 

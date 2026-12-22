@@ -20,6 +20,8 @@ uniform float gloss;
 uniform float band;
 uniform float faceBrightness;
 uniform float faceTint;
+uniform float faceLight;
+uniform float brightest;
 uniform float faceGlow;
 uniform float faceGlowSpread;
 uniform float outerSoftness;
@@ -88,11 +90,15 @@ half4 main(float2 coord) {
 
     // Refraction: the curve bends what is behind it.
     float2 bend = -side * slope * slope * slope * bevel * refraction;
-    float3 color = frosted(sheet(center + p * 0.93 + bend), coord);
+    float3 color = frosted(sheet(center + p * (1.0 - 0.07 * slope) + bend), coord);
 
     // How the face is painted, easing into the bezel's own lift towards the edge.
     float face = 1.0 - slope;
-    color *= 1.0 + mix(0.08, faceBrightness, face);
+    // How much the light reaches the face: 1 right behind it and at full brightness, near 0 far away.
+    float reached = clamp(brightness / max(brightest, 0.01), 0.0, 1.0) * exp(-4.5 * away * away);
+    // What is behind each point of the face, brightened: never darker than it, and at most by
+    // faceLight more.
+    color *= 1.0 + mix(0.08, faceBrightness, face) + faceLight * reached * face;
     color = mix(color, tone, clamp(faceTint * strength * face, 0.0, 1.0));
 
     // Only the curved bezel is brighter on the side facing the light and dimmer on the far one.
