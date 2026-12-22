@@ -1,5 +1,6 @@
 package com.jan.quicktra.di
 
+import com.jan.quicktra.presentation.main.screen1.Screen1ViewModel
 import com.jan.quicktra.presentation.main.screen2.Screen2ViewModel
 import com.jan.quicktra.presentation.onboarding.onboarding1.Onboarding1ViewModel
 import com.jan.quicktra.presentation.onboarding.onboarding2.Onboarding2ViewModel
@@ -12,5 +13,6 @@ val presentationModule = module {
     viewModelOf(::RootViewModel)
     viewModelOf(::Onboarding1ViewModel)
     viewModelOf(::Onboarding2ViewModel)
+    viewModelOf(::Screen1ViewModel)
     viewModel { params -> Screen2ViewModel(text = params.get()) }
 }

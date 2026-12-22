@@ -7,7 +7,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jan.quicktra.navigation.MainNavigation
@@ -16,6 +18,10 @@ import com.jan.quicktra.presentation.root.RootState
 import com.jan.quicktra.presentation.root.RootViewModel
 import com.jan.quicktra.ui.glass.DriftingLightEffect
 import com.jan.quicktra.ui.glass.GlassScene
+import com.jan.quicktra.ui.glass.LightController
+import com.jan.quicktra.ui.glass.LightDrift
+import com.jan.quicktra.ui.glass.LocalLightController
+import com.jan.quicktra.ui.glass.moveLightWithFinger
 import com.jan.quicktra.ui.glass.rememberLightState
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -34,8 +40,14 @@ fun App(
                     RootState.Onboarding -> OnboardingNavigation()
                     RootState.Main -> {
                         val light = rememberLightState()
-                        DriftingLightEffect(light)
-                        GlassScene(light) { MainNavigation() }
+                        val controller = remember(light) { LightController(light) }
+                        // Only the color drifts. The position follows the finger.
+                        DriftingLightEffect(controller, LightDrift(area = null))
+                        CompositionLocalProvider(LocalLightController provides controller) {
+                            GlassScene(light, Modifier.moveLightWithFinger(controller)) {
+                                MainNavigation()
+                            }
+                        }
                     }
                 }
             }

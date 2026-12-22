@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 
 private val DEFAULT_POSITION = Offset(0.5f, 0.5f)
 private val DEFAULT_COLOR = Color.hsv(hue = 250f, saturation = 0.75f, value = 1f)
-private val DEFAULT_RADIUS = 500.dp
+internal val DEFAULT_RADIUS = 500.dp
 private val DEFAULT_DEPTH = 100.dp
 
 /**

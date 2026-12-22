@@ -33,8 +33,10 @@ There is no use-case layer by default: ViewModels call repositories directly (se
 | `GlassScene(light, frost)` | Shares the light and the frost. Draws nothing itself |
 | `FrostedBackground()` | The frosted sheet with the light behind it. Goes first on a screen |
 | `Modifier.glassPlate(cornerRadius, style)` | Makes any component a raised plate of glass |
-| `LightState` | The light: position, color, brightness, radius, depth |
-| `DriftingLightEffect(light, drift)` | Moves the light through random positions and colors |
+| `LightState` | The light: position, color, brightness, radius, depth. The glass reads it |
+| `LightController(light)` | Controls the light: glide or jump to a position, set color and the rest |
+| `Modifier.moveLightWithFinger(controller)` | Glides the light to where you tap and follows a drag. `App()` uses this |
+| `DriftingLightEffect(controller, drift)` | Random generator: drifts positions and colors. `App()` uses it for the color |
 
 ```kotlin
 Box(Modifier.fillMaxSize()) {
@@ -48,7 +50,22 @@ are in `GlassPlateStyle`.
 
 ### Controlling the light
 
-Set the properties of `LightState` from anywhere. Screens get it from the scene:
+`LightController` only carries out what it is told. What tells it is a separate part: your finger, the
+random generator or your own code.
+
+```kotlin
+val light = rememberLightState()
+val controller = remember(light) { LightController(light) }
+
+controller.moveTo(Offset(0.2f, 0.8f)) // suspends, glides there, faster the further it is
+controller.jumpTo(Offset(0.5f, 0.5f)) // at once
+controller.color = Color.Red
+```
+
+`App()` provides its controller as `LocalLightController`. Screen1 uses it to glide to a clicked
+plate.
+
+Screens can also set the properties of the `LightState` directly. Setting the position stops a glide:
 
 ```kotlin
 val light = LocalGlassScene.current.light
@@ -58,9 +75,9 @@ LaunchedEffect(light) {
 }
 ```
 
-`DriftingLightEffect` overwrites the position and color about 30 times a second. To set one of them
-yourself, take it away from the drift with `LightDrift(area = null)` or `LightDrift(hues = null)`,
-or leave the effect out.
+`DriftingLightEffect` jumps the light about 30 times a second, so don't use its position together
+with `moveLightWithFinger`. `LightDrift(area = null)` drifts only the color, `LightDrift(hues = null)`
+only the position.
 
 ### Limits
 

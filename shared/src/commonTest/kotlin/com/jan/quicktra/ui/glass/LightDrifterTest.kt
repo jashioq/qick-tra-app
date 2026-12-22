@@ -15,7 +15,7 @@ class LightDrifterTest {
     fun staysInsideTheArea() {
         val light = LightState()
         val area = Rect(left = 0.2f, top = 0.6f, right = 0.4f, bottom = 0.7f)
-        val drifter = LightDrifter(light, LightDrift(area = area), Random(1))
+        val drifter = LightDrifter(LightController(light), LightDrift(area = area), Random(1))
 
         repeat(1_000) {
             drifter.advance(0.1f)
@@ -28,12 +28,12 @@ class LightDrifterTest {
     fun leavesWhatItDoesNotCoverAlone() {
         val light = LightState(position = Offset(0.1f, 0.2f), color = Color.Red, brightness = 0.3f)
 
-        LightDrifter(light, LightDrift(area = null), Random(1)).advance(0.1f)
+        LightDrifter(LightController(light), LightDrift(area = null), Random(1)).advance(0.1f)
         assertEquals(Offset(0.1f, 0.2f), light.position)
         assertNotEquals(Color.Red, light.color)
 
         light.color = Color.Red
-        LightDrifter(light, LightDrift(hues = null), Random(1)).advance(0.1f)
+        LightDrifter(LightController(light), LightDrift(hues = null), Random(1)).advance(0.1f)
         assertNotEquals(Offset(0.1f, 0.2f), light.position)
         assertEquals(Color.Red, light.color)
         assertEquals(0.3f, light.brightness)

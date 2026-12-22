@@ -31,16 +31,16 @@ data class LightDrift(
     /** Seconds from one random position to the next. Smaller is faster. */
     val secondsPerMove: Float = 1f,
     /** Seconds from one random color to the next. Smaller is faster. */
-    val secondsPerColor: Float = 9f,
+    val secondsPerColor: Float = 5f,
 )
 
 /**
- * Keeps [light] drifting while the screen is visible. It only writes what [drift] covers, so the
- * rest, such as the brightness, stays free for you to set.
+ * A random generator for a [LightController]: keeps the light drifting while the screen is visible.
+ * It only sets what [drift] covers, so the rest, such as the brightness, stays free for you to set.
  */
 @Composable
-fun DriftingLightEffect(light: LightState, drift: LightDrift = LightDrift()) {
-    val drifter = remember(light, drift) { LightDrifter(light, drift) }
+fun DriftingLightEffect(controller: LightController, drift: LightDrift = LightDrift()) {
+    val drifter = remember(controller, drift) { LightDrifter(controller, drift) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     // Runs before the first draw, so the light is never seen jumping to where the drift starts.
@@ -65,7 +65,7 @@ fun DriftingLightEffect(light: LightState, drift: LightDrift = LightDrift()) {
 }
 
 internal class LightDrifter(
-    private val light: LightState,
+    private val controller: LightController,
     private val drift: LightDrift,
     random: Random = Random.Default,
 ) {
@@ -77,11 +77,11 @@ internal class LightDrifter(
         if (x != null && y != null) {
             x.advance(seconds)
             y.advance(seconds)
-            light.position = Offset(x.value, y.value)
+            controller.jumpTo(Offset(x.value, y.value))
         }
         if (hue != null) {
             hue.advance(seconds)
-            light.color = Color.hsv(hue.value, drift.saturation, 1f)
+            controller.color = Color.hsv(hue.value, drift.saturation, 1f)
         }
     }
 }

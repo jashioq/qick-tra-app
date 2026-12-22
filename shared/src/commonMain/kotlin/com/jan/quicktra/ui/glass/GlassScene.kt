@@ -15,6 +15,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
@@ -53,6 +54,12 @@ class GlassSceneState internal constructor(light: LightState, frost: Frost) {
     /** Top left corner of [child] within the scene, in pixels. */
     internal fun positionOf(child: LayoutCoordinates): Offset =
         coordinates?.takeIf { it.isAttached }?.localPositionOf(child, Offset.Zero) ?: Offset.Zero
+
+    /** Center of [child] as a fraction of the scene, which is what [LightState.position] takes. */
+    fun centerOf(child: LayoutCoordinates): Offset {
+        val center = positionOf(child) + child.size.toSize().center
+        return Offset(center.x / size.width, center.y / size.height)
+    }
 }
 
 /** The nearest [GlassScene]. A screen can control the light with `LocalGlassScene.current.light`. */
