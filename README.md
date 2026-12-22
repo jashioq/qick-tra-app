@@ -1,0 +1,214 @@
+# Quick Tra
+
+Kotlin Multiplatform app for Android and iOS with a shared Compose Multiplatform UI.
+
+* [shared](./shared/src) holds the app: UI, presentation, domain, data, DI and tests.
+* [androidApp](./androidApp) is the Android entry point (`Application` starts Koin, `MainActivity` shows `App()`).
+* [iosApp](./iosApp) is the iOS entry point (`iOSApp.init` starts Koin, SwiftUI hosts `App()`).
+
+## Layout
+
+All paths are under `shared/src/commonMain/kotlin/com/jan/quicktra/`.
+
+| Package | Contents |
+|---|---|
+| `presentation/base` | `BaseViewModel` |
+| `presentation/root` | `RootViewModel`, `RootState` |
+| `presentation/<feature>/<screen>` | One screen |
+| `navigation` | Routes, nav config, `NavDisplay`s |
+| `domain/repository` | Repository interfaces |
+| `data` | Repository implementations, DataStore |
+| `di` | Koin modules and `initKoin` |
+
+There is no use-case layer by default: ViewModels call repositories directly (see [Data layer](#data-layer)).
+
+## Screen files
+
+```
+presentation/<feature>/<screen>/
+  XState.kt      data class state (+ sealed interface XNavigation if the ViewModel decides navigation)
+  XAction.kt     sealed interface, named after what the user did (StartClicked, TextChanged)
+  XViewModel.kt  extends BaseViewModel<XState, XAction>
+  XScreen.kt     stateful: koinViewModel, collectAsStateWithLifecycle, navigation, calls XContent
+  XContent.kt    stateless: (state, onAction, modifier) + @Preview
+```
+
+* Only `XScreen` touches the ViewModel.
+* `XContent` gets the state and a single `onAction` lambda.
+* No display strings in state or ViewModels. UI text lives in
+  `shared/src/commonMain/composeResources/values/strings.xml`.
+
+## ViewModels
+
+* `onAction` is synchronous. Launch in `viewModelScope` only for async work.
+* No action or effect channels, no injected `CoroutineScope` or logger.
+* A ViewModel without user actions (`RootViewModel`) does not extend `BaseViewModel`. It exposes a
+  `StateFlow` built with `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)`.
+
+## Navigation events
+
+ViewModels never know about routes or the back stack. Pick by who decides to navigate.
+
+### A click that needs no logic: handle it in `XScreen`
+
+`XContent` still reports the click through `onAction`. `XScreen` calls the navigation lambda itself
+instead of forwarding the action:
+
+```kotlin
+val openScreen2 = dropUnlessResumed { onOpenScreen2(state.text) }
+
+Screen1Content(
+    state = state,
+    onAction = { action ->
+        when (action) {
+            Screen1Action.OpenScreen2Clicked -> openScreen2()
+            else -> viewModel.onAction(action)
+        }
+    },
+)
+```
+
+* Wrap click navigation in `dropUnlessResumed`. It drops clicks that reach a screen after it has
+  stopped being resumed, for example while it is transitioning.
+* **It does not stop a fast double tap.** `NavDisplay` pauses the outgoing screen only once the
+  transition starts, a few frames after the push, and a second tap before that pushes twice.
+* A later second tap goes to the incoming screen. An unguarded button in the same spot reacts to it
+  (`Finish` sits where `Start` was).
+* The ViewModel's `when` keeps an empty branch for the action (`-> Unit`).
+
+### The ViewModel decides: navigation is state
+
+Use this when navigating depends on validation or async work. No current screen needs it.
+
+```kotlin
+// XState.kt
+data class XState(val navigation: XNavigation? = null)
+
+sealed interface XNavigation {
+    data object Next : XNavigation
+}
+
+// XScreen.kt
+LaunchedEffect(state.navigation) {
+    when (state.navigation) {
+        XNavigation.Next -> {
+            onNext()
+            viewModel.onAction(XAction.NavigationHandled)
+        }
+
+        null -> Unit
+    }
+}
+```
+
+The ViewModel sets `navigation`, and `NavigationHandled` sets it back to `null`. No channels or
+effect flows.
+
+### Data already implies it: no event
+
+Finishing onboarding only flips the stored flag, and `App()` swaps the root.
+
+## Routes and back stacks
+
+* Routes live in `navigation/Route.kt`, as `@Serializable` types nested in `Route : NavKey`.
+* `navigation/NavConfig.kt` registers all of them for serialization (required on iOS). Nothing to add
+  for a new route.
+* `OnboardingNavigation` and `MainNavigation` each own a `NavDisplay` and a back stack. Only these
+  files touch the back stack. Screens take plain lambdas (`onNext`, `onOpenScreen2`).
+* Entry decorators give each entry its own saved state and ViewModel, plus the result bus.
+* Route arguments reach the ViewModel as Koin parameters: `koinViewModel { parametersOf(text) }`.
+* Back is handled by `NavDisplay` (system / predictive back, iOS edge swipe). Don't intercept it.
+
+## Returning results
+
+Uses Navigation 3's own `androidx.navigation3.runtime.result` package.
+
+* The sender declares a string key next to its screen (`SCREEN2_TEXT_RESULT_KEY`) and calls
+  `LocalResultEventBus.current.sendResult(resultKey = KEY, result = value)`.
+* The receiver uses `ResultEffect<T>(resultKey = KEY) { ... }` and forwards the value as an action.
+* Always pass an explicit key. The default, `T::class.toString()`, is not multiplatform-safe.
+
+**Limitation:** the bus queues results, it does not keep only the latest. Each key buffers 64
+values while nothing is collecting, and **newer values are dropped** once it is full. `Screen2`
+publishes on every text change, so after more than 64 edits in one visit `Screen1` gets the 64th
+value instead of the final one.
+For a sender that publishes often, publish once instead, or call `removeResult(key)` before each
+`sendResult`. Results are also not saved across configuration changes or process death.
+
+## Dependency injection
+
+* `dataModule`: repositories. `platformModule` (expect/actual): the single DataStore instance.
+* `presentationModule`: `viewModelOf(::XViewModel)`, or
+  `viewModel { params -> XViewModel(params.get()) }` for screens with arguments.
+
+## Data layer
+
+```
+ViewModel -> OnboardingRepository -+
+ViewModel -> SettingsRepository   -+-> one DataStore
+```
+
+`SettingsRepository` is an example: only `OnboardingRepository` exists today.
+
+### Repositories
+
+* One interface (`domain/repository`) and one implementation (`data/repository`) per **kind of data**.
+  No general-purpose "DataStore repository".
+* Repositories can share the single DataStore instance. Each one owns its keys.
+* Reads are `Flow`s, writes are `suspend` functions returning `Result`. Rethrow
+  `CancellationException`.
+* Safe to call from the main thread. Expose immutable app models, never `Preferences` or network
+  types.
+* Add a separate data source class only when a repository gets a second source (network plus local).
+
+### Reading from DataStore
+
+Every DataStore-backed `Flow` follows `DataStoreOnboardingRepository`:
+
+* `retryWhen`: on a read error, emit the default and try again. Don't use `catch`, which ends the
+  flow so later writes are never seen. Check both `androidx.datastore.core.IOException` and
+  `okio.IOException`: they are unrelated classes on iOS.
+* `map` to your own type, then `distinctUntilChanged()`, because every write to the shared DataStore
+  re-emits.
+* A corrupted file is replaced by an empty one (`corruptionHandler` in `createDataStore`), so
+  everything stored in it is lost.
+
+### Where logic goes
+
+| Logic | Place |
+|---|---|
+| Rules for how data is created, stored or changed | Repository |
+| Mapping storage or network models, merging sources, caching | Repository |
+| Deciding what one screen shows (filtering, selection) | ViewModel |
+| Combining repositories, needed by more than one ViewModel | Use case |
+
+If a rule must hold no matter which screen calls, it belongs in the repository.
+
+### When to add a use case
+
+Add one only when **both** are true:
+
+1. The logic combines several repositories, or otherwise belongs to no single one.
+2. A second ViewModel needs that same logic.
+
+Until then it stays in the ViewModel. Logic about one kind of data goes in its repository, however
+many ViewModels use it. Two ViewModels calling the same repository function is not a reason, and a
+use case never just forwards a call.
+
+### What is persisted
+
+The onboarding flag is the only persisted value. Everything else lives in ViewModel state.
+
+## Adding a screen
+
+1. Create the five files under `presentation/<feature>/<screen>/` and the strings.
+2. Register the ViewModel in `di/PresentationModule.kt`.
+3. Add a route to `Route.kt` and an `entry` to the matching navigation file.
+4. Add a ViewModel test in `shared/src/commonTest`.
+
+## Build and test
+
+* Android debug build: `./gradlew :androidApp:assembleDebug`
+* All tests (Android host and iOS simulator): `./gradlew :shared:allTests`
+* iOS framework: `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`
+* iOS app: open [iosApp](./iosApp) in Xcode and run it.

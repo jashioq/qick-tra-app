@@ -1,0 +1,10 @@
+<resources>
+    <string name="onboarding1_title">Onboarding 1</string>
+    <string name="onboarding1_start">Start</string>
+    <string name="onboarding2_title">Onboarding 2</string>
+    <string name="onboarding2_finish">Finish</string>
+    <string name="onboarding2_save_error">Could not save. Please try again.</string>
+    <string name="screen1_title">Screen 1</string>
+    <string name="screen1_open_screen2">Screen 2</string>
+    <string name="screen2_received">Received: %1$s</string>
+</resources>
