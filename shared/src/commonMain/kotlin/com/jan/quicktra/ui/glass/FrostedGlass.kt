@@ -32,7 +32,7 @@ fun FrostedGlass(
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val lightState = rememberAmbientLightState(settings)
-    val frostShader = remember { createPlatformShader(FROST_SHADER_SOURCE) }
+    val sheetShader = remember { createPlatformShader(SHEET_SHADER_SOURCE) }
 
     CompositionLocalProvider(LocalAmbientLight provides lightState) {
         Box(
@@ -44,17 +44,20 @@ fun FrostedGlass(
                     val center = light.positionIn(size)
                     val radius = settings.lightRadius.toPx()
 
-                    drawRect(GLASS_COLOR)
-                    drawGlow(center, radius, light.color, light.brightness)
-                    if (frostShader != null && settings.grainStrength > 0f) {
-                        drawFrost(
-                            shader = frostShader,
+                    if (sheetShader != null) {
+                        drawSheet(
+                            shader = sheetShader,
                             lightCenter = center,
-                            lightRadius = radius,
+                            lightColor = light.color,
                             brightness = light.brightness,
+                            reach = radius,
                             grainSize = settings.grainSize.toPx(),
                             grainStrength = settings.grainStrength,
                         )
+                    } else {
+                        // No custom shaders here (Android below 13): the glow alone, without frost.
+                        drawRect(GLASS_COLOR)
+                        drawGlow(center, radius, light.color, light.brightness)
                     }
                 },
             content = content,

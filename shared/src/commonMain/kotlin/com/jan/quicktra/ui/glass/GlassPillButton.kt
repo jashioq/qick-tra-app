@@ -108,13 +108,14 @@ private fun DrawScope.drawGlassPill(
     val light = lightState.light
     val source = lightState.positionInPixels
 
-    shader.setUniform("light", source.x, source.y)
-    shader.setUniform("lightColor", light.color.red, light.color.green, light.color.blue)
-    shader.setUniform("brightness", light.brightness)
-    shader.setUniform("reach", settings.lightRadius.toPx())
-    shader.setUniform("sheetColor", GLASS_COLOR.red, GLASS_COLOR.green, GLASS_COLOR.blue)
-    shader.setUniform("grainSize", settings.grainSize.toPx())
-    shader.setUniform("grainStrength", settings.grainStrength)
+    shader.setSheetUniforms(
+        lightCenter = source,
+        lightColor = light.color,
+        brightness = light.brightness,
+        reach = settings.lightRadius.toPx(),
+        grainSize = settings.grainSize.toPx(),
+        grainStrength = settings.grainStrength,
+    )
     shader.setUniform("center", topLeft.x + size.width / 2f, topLeft.y + size.height / 2f)
     shader.setUniform("halfSize", size.width / 2f, size.height / 2f)
     shader.setUniform("bevel", BEVEL.toPx() * curve)

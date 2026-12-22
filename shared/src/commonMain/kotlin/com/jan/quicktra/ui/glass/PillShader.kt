@@ -2,15 +2,7 @@ package com.jan.quicktra.ui.glass
 
 // A pill of clear glass lying on the frosted sheet: what you see through it, and the reflections on
 // it. Coordinates are those of the frosted sheet.
-internal const val PILL_SHADER_SOURCE = """
-uniform float2 light;
-uniform float3 lightColor;
-uniform float brightness;
-uniform float reach;
-uniform float3 sheetColor;
-uniform float grainSize;
-uniform float grainStrength;
-
+internal const val PILL_SHADER_SOURCE = SHEET_SOURCE + """
 uniform float2 center;
 uniform float2 halfSize;
 uniform float bevel;
@@ -28,29 +20,6 @@ uniform float faceGlow;
 uniform float faceGlowSpread;
 uniform float outerSoftness;
 uniform float reflectionFade;
-""" + GRAIN_NOISE_SOURCE + """
-// The frosted sheet under the button. Must match drawGlow and the frost shader.
-float3 sheet(float2 point) {
-    float distance = length(point - light) / reach;
-    float edge = exp(-4.0);
-    float amount = max(exp(-4.0 * distance * distance) - edge, 0.0) / (1.0 - edge);
-    float level = clamp(brightness, 0.01, 1.0);
-    float alpha = 0.9 * level * amount / (level + amount * (1.0 - level));
-    float3 tint = mix(lightColor, float3(1.0), 0.25 * amount * amount);
-    return mix(sheetColor, tint, alpha);
-}
-
-// The grain of the frost, as seen on top of a color. With speckled at 0 there is no grain, only the
-// haze it adds up to, so that a smooth patch is as bright as a grainy one.
-float3 frosted(float3 color, float2 point, float speckled) {
-    float distance = length(point - light) / reach;
-    float speckle = grain(point / grainSize);
-    float visibility = grainStrength * (0.25 + brightness * exp(-4.0 * distance * distance));
-    float3 grainy = mix(color, float3(speckle > 0.0 ? 1.0 : 0.0), abs(speckle) * visibility * 2.0);
-    float3 hazy = mix(color, float3(0.5), 0.15 * visibility * 2.0);
-    return mix(hazy, grainy, speckled);
-}
-
 // Distance to the edge of the pill, negative inside.
 float pill(float2 p) {
     float2 q = float2(max(abs(p.x) - (halfSize.x - halfSize.y), 0.0), p.y);
@@ -172,8 +141,7 @@ half4 main(float2 coord) {
     color = mix(color, max(color, least), inwards);
     // The far side goes on after that limit, which would otherwise swallow anything this faint.
     color = mix(color, tone, clamp(farSide * kept * strength, 0.0, 1.0));
-    // Without grain a slow gradient shows as bands. Less than one color step of noise hides them.
-    color += (random(coord) - 0.5) / 255.0 * (1.0 - speckled);
+    color += dither(coord);
     return half4(float4(clamp(color, 0.0, 1.0), 1.0) * opacity);
 }
 """
