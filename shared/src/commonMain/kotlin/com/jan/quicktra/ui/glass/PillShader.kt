@@ -18,6 +18,10 @@ uniform float depth;
 uniform float refraction;
 uniform float gloss;
 uniform float band;
+uniform float faceBrightness;
+uniform float faceTint;
+uniform float faceGlow;
+uniform float faceGlowSpread;
 """ + GRAIN_NOISE_SOURCE + """
 // The frosted sheet under the button. Must match drawGlow and the frost shader.
 float3 sheet(float2 point) {
@@ -105,7 +109,13 @@ half4 main(float2 coord) {
     // Glass mirrors more where you see it edge on.
     float edgeOn = pow(1.0 - normal.z, 2.0);
 
+    float fromFace = d + bevel;
+    float fade = 1.0 - clamp(fromFace / faceGlowSpread, 0.0, 1.0);
+    float around = fade * fade * clamp(fromFace + 0.5, 0.0, 1.0);
+
     float lit = reflection * 1.3 * gloss
+        // A glow round the face, sharp against it and fading outwards, to crisp up its edge.
+        + around * faceGlow * (1.0 + 0.4 * facing)
         + inner * 0.35 * gloss
         + edgeOn * (0.06 + 0.25 * max(facing, 0.0)) * gloss
         // With the light right behind, the whole curve gathers it.

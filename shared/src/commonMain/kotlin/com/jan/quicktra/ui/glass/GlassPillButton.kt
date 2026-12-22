@@ -35,6 +35,17 @@ private const val REFRACTION = 1.3f
 private const val GLOSS = 1f
 private const val BEZEL_LIGHT = 0.4f
 
+// A base glow round the face that sharpens its edge: how strong it is (0 is off), and how far it
+// fades towards the outer side.
+private const val FACE_GLOW = 0f
+private val FACE_GLOW_SPREAD = 1.dp
+
+// How the flat face is painted over the sheet.
+// Brightness: 0 matches the sheet, 0.3 is clearly raised, negative is darker.
+private const val FACE_BRIGHTNESS = 3f
+// Tint: how much the face fills with the light's color, from 0 (none) to 1.
+private const val FACE_TINT = 2f
+
 // Pressing flattens the curve to this fraction of its width.
 private const val PRESSED_BEVEL = 0.6f
 
@@ -98,6 +109,10 @@ private fun DrawScope.drawGlassPill(
     shader.setUniform("refraction", REFRACTION)
     shader.setUniform("gloss", GLOSS)
     shader.setUniform("band", BEZEL_LIGHT)
+    shader.setUniform("faceGlow", FACE_GLOW)
+    shader.setUniform("faceGlowSpread", FACE_GLOW_SPREAD.toPx())
+    shader.setUniform("faceBrightness", FACE_BRIGHTNESS)
+    shader.setUniform("faceTint", FACE_TINT)
 
     // Shifted so that the shader works in the coordinates of the whole sheet.
     translate(-topLeft.x, -topLeft.y) {
