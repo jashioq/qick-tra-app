@@ -15,7 +15,7 @@ All paths are under `shared/src/commonMain/kotlin/com/jan/quicktra/`.
 | `presentation/base` | `BaseViewModel` |
 | `presentation/root` | `RootViewModel`, `RootState` |
 | `presentation/<feature>/<screen>` | One screen |
-| `ui/glass` | Frosted glass background and its moving light |
+| `ui/glass` | Glass UI: the light, the frosted background and glass plates |
 | `navigation` | Routes, nav config, `NavDisplay`s |
 | `domain/repository` | Repository interfaces |
 | `data` | Repository implementations, DataStore |
@@ -23,32 +23,51 @@ All paths are under `shared/src/commonMain/kotlin/com/jan/quicktra/`.
 
 There is no use-case layer by default: ViewModels call repositories directly (see [Data layer](#data-layer)).
 
-## Glass background
+## Glass UI
 
-`FrostedGlass { ... }` draws a frosted sheet with a light drifting behind it. Position, color and
-brightness change at random.
+`GlassScene` holds one light. Everything inside shows it or reacts to it. `App()` puts it around
+`MainNavigation`, so the light carries on from screen to screen.
 
-Grain, light size, brightness, colors and speeds are all in
-[`GlassSettings`](./shared/src/commonMain/kotlin/com/jan/quicktra/ui/glass/GlassSettings.kt). Change
-the defaults there, or pass your own: `FrostedGlass(settings = GlassSettings(movementSpeed = 2f))`.
-
-The frost is a shader, which needs Android 13 or newer; older versions show the glow without it.
-
-`GlassPillButton` is a curved piece of glass that bends and reflects the light (`PillShader.kt`).
-
-Anything placed on the glass can react to the light:
+| What | Does |
+|---|---|
+| `GlassScene(light, frost)` | Shares the light and the frost. Draws nothing itself |
+| `FrostedBackground()` | The frosted sheet with the light behind it. Goes first on a screen |
+| `Modifier.glassPlate(cornerRadius, style)` | Makes any component a raised plate of glass |
+| `LightState` | The light: position, color, brightness, radius, depth |
+| `DriftingLightEffect(light, drift)` | Moves the light through random positions and colors |
 
 ```kotlin
-val light = LocalAmbientLight.current
-
-Modifier.drawBehind {
-    val source = light.positionInPixels // relative to the glass
-    val color = light.light.color
-    val strength = light.light.brightness
+Box(Modifier.fillMaxSize()) {
+    FrostedBackground()
+    Column(Modifier.glassPlate(cornerRadius = 32.dp).padding(24.dp)) { /* a card */ }
 }
 ```
 
-Read it inside a draw block, so the 30 updates a second only redraw and never recompose.
+`glassPlate` only draws. Size, clicks and padding belong to the component. Defaults for all plates
+are in `GlassPlateStyle`.
+
+### Controlling the light
+
+Set the properties of `LightState` from anywhere. Screens get it from the scene:
+
+```kotlin
+val light = LocalGlassScene.current.light
+
+LaunchedEffect(light) {
+    animate(light.brightness, 0.3f) { value, _ -> light.brightness = value }
+}
+```
+
+`DriftingLightEffect` overwrites the position and color about 30 times a second. To set one of them
+yourself, take it away from the drift with `LightDrift(area = null)` or `LightDrift(hues = null)`,
+or leave the effect out.
+
+### Limits
+
+* A plate paints the sheet it lies on, not what is really under it. A plate on top of another plate
+  hides that one.
+* The edge of a plate is never wider than its corner radius.
+* The shaders need Android 13. Older versions show a plain dark background and no plates.
 
 ## Screen files
 

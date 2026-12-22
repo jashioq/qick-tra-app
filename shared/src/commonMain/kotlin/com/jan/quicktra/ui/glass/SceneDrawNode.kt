@@ -1,0 +1,53 @@
+package com.jan.quicktra.ui.glass
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.currentValueOf
+import com.jan.quicktra.ui.glass.shader.PlatformShader
+import com.jan.quicktra.ui.glass.shader.createPlatformShader
+import com.jan.quicktra.ui.glass.shader.setSceneUniforms
+
+/** Fills the component with a shader that works in the coordinates of the whole [GlassScene]. */
+internal abstract class SceneDrawNode(shaderSource: String) :
+    Modifier.Node(),
+    DrawModifierNode,
+    GlobalPositionAwareModifierNode,
+    CompositionLocalConsumerModifierNode {
+
+    private val shader = createPlatformShader(shaderSource)
+    private var topLeft by mutableStateOf(Offset.Zero)
+
+    /** Sets what the shader needs besides the scene. [topLeft] is the component's in the scene. */
+    protected open fun DrawScope.setUniforms(shader: PlatformShader, topLeft: Offset) = Unit
+
+    /** Drawn where custom shaders are not available (Android below 13). */
+    protected open fun DrawScope.drawWithoutShader(scene: GlassSceneState) = Unit
+
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        topLeft = currentValueOf(LocalGlassScene).positionOf(coordinates)
+    }
+
+    override fun ContentDrawScope.draw() {
+        val scene = currentValueOf(LocalGlassScene)
+        if (shader != null) {
+            shader.setSceneUniforms(scene, density = this)
+            setUniforms(shader, topLeft)
+            translate(-topLeft.x, -topLeft.y) {
+                drawRect(brush = shader.toBrush(), topLeft = topLeft, size = size)
+            }
+        } else {
+            drawWithoutShader(scene)
+        }
+        drawContent()
+    }
+}

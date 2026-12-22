@@ -1,4 +1,4 @@
-package com.jan.quicktra.ui.glass
+package com.jan.quicktra.ui.glass.shader
 
 import android.graphics.RuntimeShader
 import android.os.Build

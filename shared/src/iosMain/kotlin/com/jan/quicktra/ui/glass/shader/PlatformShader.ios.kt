@@ -1,4 +1,4 @@
-package com.jan.quicktra.ui.glass
+package com.jan.quicktra.ui.glass.shader
 
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ShaderBrush
@@ -6,10 +6,14 @@ import androidx.compose.ui.graphics.asComposeShader
 import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
 
-internal actual fun createPlatformShader(source: String): PlatformShader? = IosShader(source)
+internal actual fun createPlatformShader(source: String): PlatformShader? =
+    IosShader(effects.getOrPut(source) { RuntimeEffect.makeForShader(source) })
 
-private class IosShader(source: String) : PlatformShader {
-    private val builder = RuntimeShaderBuilder(RuntimeEffect.makeForShader(source))
+// Compiled once per source, however many components use it. Only touched on the main thread.
+private val effects = mutableMapOf<String, RuntimeEffect>()
+
+private class IosShader(effect: RuntimeEffect) : PlatformShader {
+    private val builder = RuntimeShaderBuilder(effect)
 
     override fun setUniform(name: String, value: Float) = builder.uniform(name, value)
 
