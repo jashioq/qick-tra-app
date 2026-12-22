@@ -26,7 +26,7 @@ fun MainNavigation(modifier: Modifier = Modifier) {
         ),
         entryProvider = entryProvider {
             entry<Route.Screen1> {
-                Screen1Screen(onOpenScreen2 = { text -> backStack.add(Route.Screen2(text = text)) })
+                Screen1Screen()
             }
             entry<Route.Screen2> { route ->
                 Screen2Screen(text = route.text)

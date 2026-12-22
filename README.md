@@ -15,12 +15,32 @@ All paths are under `shared/src/commonMain/kotlin/com/jan/quicktra/`.
 | `presentation/base` | `BaseViewModel` |
 | `presentation/root` | `RootViewModel`, `RootState` |
 | `presentation/<feature>/<screen>` | One screen |
+| `ui/glass` | Frosted glass background and its moving light |
 | `navigation` | Routes, nav config, `NavDisplay`s |
 | `domain/repository` | Repository interfaces |
 | `data` | Repository implementations, DataStore |
 | `di` | Koin modules and `initKoin` |
 
 There is no use-case layer by default: ViewModels call repositories directly (see [Data layer](#data-layer)).
+
+## Glass background
+
+`FrostedGlass { ... }` draws a frosted sheet with a light drifting behind it. Position, color and
+brightness change at random, within the ranges at the top of `ui/glass/AmbientLight.kt`.
+
+Anything placed on the glass can react to the light:
+
+```kotlin
+val light = LocalAmbientLight.current
+
+Modifier.drawBehind {
+    val source = light.positionInPixels // relative to the glass
+    val color = light.light.color
+    val strength = light.light.brightness
+}
+```
+
+Read it inside a draw block, so the 30 updates a second only redraw and never recompose.
 
 ## Screen files
 
