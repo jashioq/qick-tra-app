@@ -19,16 +19,13 @@ import kotlin.time.DurationUnit
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 
-// How far the light may go. Position is a fraction of the glass: 0 is left/top, 1 is right/bottom.
-private val HORIZONTAL_RANGE = 0.05f..0.95f
-private val VERTICAL_RANGE = 0.05f..0.95f
-private val HUE_RANGE = 170f..330f // teal, blue, violet, pink
-private val BRIGHTNESS_RANGE = 0.45f..1f
+// Where the light may go, as fractions of the glass.
+private val POSITION_RANGE = 0.05f..0.95f
 private const val SATURATION = 0.75f
 
-// How slowly it changes: seconds between random points. Bigger is calmer.
+// Seconds between the random points the light drifts through, at speed 1.
 private const val MOVE_SECONDS = 5f
-private const val HUE_SECONDS = 9f
+private const val COLOR_SECONDS = 9f
 private const val BRIGHTNESS_SECONDS = 4f
 
 // About 30 updates a second. The motion is slow enough not to need more, and it saves battery.
@@ -43,18 +40,24 @@ data class AmbientLight(
     val color: Color,
     /** 0 is off, 1 is full. */
     val brightness: Float,
-)
+) {
+    /** Center of the light in pixels on a glass of the given size. */
+    fun positionIn(size: Size) = Offset(position.x * size.width, position.y * size.height)
+}
 
 /**
  * The moving light. Read it inside a draw block (`drawBehind`, `Canvas`, `graphicsLayer`), so a
  * change only redraws and does not recompose.
  */
 @Stable
-class AmbientLightState(random: Random = Random.Default) {
-    private val x = Wander(HORIZONTAL_RANGE, MOVE_SECONDS, random)
-    private val y = Wander(VERTICAL_RANGE, MOVE_SECONDS, random)
-    private val hue = Wander(HUE_RANGE, HUE_SECONDS, random)
-    private val brightness = Wander(BRIGHTNESS_RANGE, BRIGHTNESS_SECONDS, random)
+class AmbientLightState(
+    val settings: GlassSettings = GlassSettings(),
+    random: Random = Random.Default,
+) {
+    private val x = Wander(POSITION_RANGE, MOVE_SECONDS, random)
+    private val y = Wander(POSITION_RANGE, MOVE_SECONDS, random)
+    private val hue = Wander(settings.hue, COLOR_SECONDS, random)
+    private val brightness = Wander(settings.brightness, BRIGHTNESS_SECONDS, random)
 
     var light by mutableStateOf(snapshot())
         private set
@@ -65,13 +68,13 @@ class AmbientLightState(random: Random = Random.Default) {
 
     /** Where the light is in pixels, from the top left corner of the glass. */
     val positionInPixels: Offset
-        get() = Offset(light.position.x * glassSize.width, light.position.y * glassSize.height)
+        get() = light.positionIn(glassSize)
 
     internal fun advance(seconds: Float) {
-        x.advance(seconds)
-        y.advance(seconds)
-        hue.advance(seconds)
-        brightness.advance(seconds)
+        x.advance(seconds * settings.movementSpeed)
+        y.advance(seconds * settings.movementSpeed)
+        hue.advance(seconds * settings.colorSpeed)
+        brightness.advance(seconds * settings.brightnessSpeed)
         light = snapshot()
     }
 
@@ -84,8 +87,8 @@ class AmbientLightState(random: Random = Random.Default) {
 
 /** Creates the light and keeps it moving while the screen is visible. */
 @Composable
-fun rememberAmbientLightState(): AmbientLightState {
-    val state = remember { AmbientLightState() }
+fun rememberAmbientLightState(settings: GlassSettings = GlassSettings()): AmbientLightState {
+    val state = remember(settings) { AmbientLightState(settings) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     LaunchedEffect(state, lifecycleOwner) {

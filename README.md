@@ -26,7 +26,13 @@ There is no use-case layer by default: ViewModels call repositories directly (se
 ## Glass background
 
 `FrostedGlass { ... }` draws a frosted sheet with a light drifting behind it. Position, color and
-brightness change at random, within the ranges at the top of `ui/glass/AmbientLight.kt`.
+brightness change at random.
+
+Grain, light size, brightness, colors and speeds are all in
+[`GlassSettings`](./shared/src/commonMain/kotlin/com/jan/quicktra/ui/glass/GlassSettings.kt). Change
+the defaults there, or pass your own: `FrostedGlass(settings = GlassSettings(movementSpeed = 2f))`.
+
+The frost is a shader, which needs Android 13 or newer; older versions show the glow without it.
 
 Anything placed on the glass can react to the light:
 
