@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.lerp
 import kotlin.math.exp
 
 private const val PEAK_ALPHA = 0.9f
@@ -27,7 +26,13 @@ internal fun DrawScope.drawGlow(center: Offset, radius: Float, color: Color, bri
         val (distance, amount) = FALLOFF[index]
         val alpha = PEAK_ALPHA * level * amount / (level + amount * (1f - level))
         // Whiter towards the center.
-        distance to lerp(color, Color.White, 0.25f * amount * amount).copy(alpha = alpha)
+        val white = 0.25f * amount * amount
+        distance to Color(
+            red = color.red + (1f - color.red) * white,
+            green = color.green + (1f - color.green) * white,
+            blue = color.blue + (1f - color.blue) * white,
+            alpha = alpha,
+        )
     }
     drawRect(Brush.radialGradient(*stops, center = center, radius = radius))
 }

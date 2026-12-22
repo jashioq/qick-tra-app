@@ -15,6 +15,9 @@ private class IosShader(source: String) : PlatformShader {
 
     override fun setUniform(name: String, x: Float, y: Float) = builder.uniform(name, x, y)
 
+    override fun setUniform(name: String, x: Float, y: Float, z: Float) =
+        builder.uniform(name, x, y, z)
+
     // A Skia shader cannot change, so each set of uniforms needs a new one.
     override fun toBrush(): Brush = ShaderBrush(builder.makeShader().asComposeShader())
 }

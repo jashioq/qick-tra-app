@@ -34,6 +34,8 @@ the defaults there, or pass your own: `FrostedGlass(settings = GlassSettings(mov
 
 The frost is a shader, which needs Android 13 or newer; older versions show the glow without it.
 
+`GlassPillButton` is a curved piece of glass that bends and reflects the light (`PillShader.kt`).
+
 Anything placed on the glass can react to the light:
 
 ```kotlin

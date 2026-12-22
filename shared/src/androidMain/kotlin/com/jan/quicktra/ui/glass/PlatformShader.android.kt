@@ -18,5 +18,8 @@ private class AndroidShader(source: String) : PlatformShader {
 
     override fun setUniform(name: String, x: Float, y: Float) = shader.setFloatUniform(name, x, y)
 
+    override fun setUniform(name: String, x: Float, y: Float, z: Float) =
+        shader.setFloatUniform(name, x, y, z)
+
     override fun toBrush(): Brush = brush
 }

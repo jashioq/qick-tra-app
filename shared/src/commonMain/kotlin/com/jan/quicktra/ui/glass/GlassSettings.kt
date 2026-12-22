@@ -22,7 +22,7 @@ data class GlassSettings(
     val hue: ClosedFloatingPointRange<Float> = 170f..330f,
 
     // Speed: 1 is normal, 2 is twice as fast, 0 stands still.
-    val movementSpeed: Float = 1f,
+    val movementSpeed: Float = 5f,
     val colorSpeed: Float = 1f,
     val brightnessSpeed: Float = 1f,
 )

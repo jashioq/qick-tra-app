@@ -20,14 +20,8 @@ internal fun DrawScope.drawFrost(
     drawRect(shader.toBrush())
 }
 
-// Every pixel computes its own noise, so there is no texture tile that could visibly repeat.
-internal const val FROST_SHADER_SOURCE = """
-uniform float2 light;
-uniform float radius;
-uniform float brightness;
-uniform float grainSize;
-uniform float grainStrength;
-
+// Grain from about -0.6 to 0.6 at a point measured in grains. Shared by the glass and what sits on it.
+internal const val GRAIN_NOISE_SOURCE = """
 float random(float2 cell) {
     float3 p = fract(float3(cell.xyx) * 0.1031);
     p += dot(p, p.yzx + 33.33);
@@ -44,11 +38,23 @@ float noise(float2 point) {
     return mix(top, bottom, f.y) - 0.5;
 }
 
-half4 main(float2 coord) {
-    float2 point = coord / grainSize;
+float grain(float2 point) {
     // Turned against each other, so the two noise grids never line up.
     float2 turned = float2(0.8 * point.x - 0.6 * point.y, 0.6 * point.x + 0.8 * point.y);
-    float speckle = noise(point) * 0.75 + noise(turned / 3.5) * 0.45;
+    return noise(point) * 0.75 + noise(turned / 3.5) * 0.45;
+}
+"""
+
+// Every pixel computes its own noise, so there is no texture tile that could visibly repeat.
+internal const val FROST_SHADER_SOURCE = """
+uniform float2 light;
+uniform float radius;
+uniform float brightness;
+uniform float grainSize;
+uniform float grainStrength;
+""" + GRAIN_NOISE_SOURCE + """
+half4 main(float2 coord) {
+    float speckle = grain(coord / grainSize);
 
     // The surface catches the light: clear near the source, faint in the dark.
     float toLight = length(coord - light) / radius;

@@ -1,0 +1,106 @@
+package com.jan.quicktra.ui.glass
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+
+private val WIDTH = 200.dp
+private val HEIGHT = 64.dp
+
+// Width of the rounded edge. Up to half the height: wider looks more like a drop of glass.
+private val BEVEL = 24.dp
+
+// How strongly the curved bezel bends what is behind it, how strong the reflections are, and how
+// much brighter the bezel is on the side facing the light. 0 turns an effect off.
+private const val REFRACTION = 1.3f
+private const val GLOSS = 1f
+private const val BEZEL_LIGHT = 0.4f
+
+// Pressing flattens the curve to this fraction of its width.
+private const val PRESSED_BEVEL = 0.6f
+
+// How far behind the sheet the light sits. A bigger number makes reflections turn more gently.
+private val LIGHT_DEPTH = 100.dp
+
+/** A pill of clear glass lying on the sheet, bending and reflecting the light behind it. */
+@Composable
+fun GlassPillButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit = {},
+) {
+    val lightState = LocalAmbientLight.current
+    val shader = remember { createPlatformShader(PILL_SHADER_SOURCE) }
+    var topLeft by remember { mutableStateOf(Offset.Zero) }
+    val interactions = remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
+    val curve by animateFloatAsState(if (pressed) PRESSED_BEVEL else 1f)
+
+    Box(
+        modifier = modifier
+            .size(WIDTH, HEIGHT)
+            .onGloballyPositioned { topLeft = it.boundsInRoot().topLeft }
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .drawBehind {
+                if (shader != null) drawGlassPill(shader, lightState, topLeft, curve)
+            },
+        contentAlignment = Alignment.Center,
+        content = content,
+    )
+}
+
+/** Runs [PILL_SHADER_SOURCE] over the button. */
+private fun DrawScope.drawGlassPill(
+    shader: PlatformShader,
+    lightState: AmbientLightState,
+    topLeft: Offset,
+    curve: Float,
+) {
+    val settings = lightState.settings
+    val light = lightState.light
+    val source = lightState.positionInPixels
+
+    shader.setUniform("light", source.x, source.y)
+    shader.setUniform("lightColor", light.color.red, light.color.green, light.color.blue)
+    shader.setUniform("brightness", light.brightness)
+    shader.setUniform("reach", settings.lightRadius.toPx())
+    shader.setUniform("sheetColor", GLASS_COLOR.red, GLASS_COLOR.green, GLASS_COLOR.blue)
+    shader.setUniform("grainSize", settings.grainSize.toPx())
+    shader.setUniform("grainStrength", settings.grainStrength)
+    shader.setUniform("center", topLeft.x + size.width / 2f, topLeft.y + size.height / 2f)
+    shader.setUniform("halfSize", size.width / 2f, size.height / 2f)
+    shader.setUniform("bevel", BEVEL.toPx() * curve)
+    shader.setUniform("depth", LIGHT_DEPTH.toPx())
+    shader.setUniform("refraction", REFRACTION)
+    shader.setUniform("gloss", GLOSS)
+    shader.setUniform("band", BEZEL_LIGHT)
+
+    // Shifted so that the shader works in the coordinates of the whole sheet.
+    translate(-topLeft.x, -topLeft.y) {
+        drawRect(brush = shader.toBrush(), topLeft = topLeft, size = size)
+    }
+}

@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Brush
 internal interface PlatformShader {
     fun setUniform(name: String, value: Float)
     fun setUniform(name: String, x: Float, y: Float)
+    fun setUniform(name: String, x: Float, y: Float, z: Float)
 
     /** A brush that draws with the uniforms set so far. */
     fun toBrush(): Brush

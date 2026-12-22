@@ -18,7 +18,7 @@ val LocalAmbientLight = staticCompositionLocalOf<AmbientLightState> {
     error("LocalAmbientLight is only available inside FrostedGlass")
 }
 
-private val GLASS_COLOR = Color(0xFF0B0D12)
+internal val GLASS_COLOR = Color(0xFF0B0D12)
 
 /**
  * A sheet of frosted glass with a light moving behind it. Tune it with [GlassSettings].
