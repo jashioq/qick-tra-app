@@ -14,5 +14,9 @@ struct ContentView: View {
     var body: some View {
         ComposeView()
             .ignoresSafeArea()
+            // Time, battery, signal and so on.
+            .statusBarHidden()
+            // The home indicator. iOS brings it back for a moment when the screen is touched.
+            .persistentSystemOverlays(.hidden)
     }
 }
