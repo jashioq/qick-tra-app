@@ -28,6 +28,11 @@ private val HEIGHT = 64.dp
 
 // Width of the rounded edge. Up to half the height: wider looks more like a drop of glass.
 private val BEVEL = 24.dp
+// How far in from the outer edge the button fades into the sheet. 0 gives a sharp edge.
+private val OUTER_SOFTNESS = 12.dp
+// Dims the reflections towards the outer edge, over this distance from it. 0 leaves them as they
+// are; a bigger number removes more of them.
+private val REFLECTION_FADE = 12.dp
 
 // How strongly the curved bezel bends what is behind it, how strong the reflections are, and how
 // much brighter the bezel is on the side facing the light. 0 turns an effect off.
@@ -42,9 +47,9 @@ private val FACE_GLOW_SPREAD = 1.dp
 
 // How the flat face is painted over the sheet.
 // Brightness: 0 matches the sheet, 0.3 is clearly raised, negative is darker.
-private const val FACE_BRIGHTNESS = 3f
+private const val FACE_BRIGHTNESS = 0.08f
 // Tint: how much the face fills with the light's color, from 0 (none) to 1.
-private const val FACE_TINT = 2f
+private const val FACE_TINT = 0f
 
 // Pressing flattens the curve to this fraction of its width.
 private const val PRESSED_BEVEL = 0.6f
@@ -113,6 +118,8 @@ private fun DrawScope.drawGlassPill(
     shader.setUniform("faceGlowSpread", FACE_GLOW_SPREAD.toPx())
     shader.setUniform("faceBrightness", FACE_BRIGHTNESS)
     shader.setUniform("faceTint", FACE_TINT)
+    shader.setUniform("outerSoftness", OUTER_SOFTNESS.toPx())
+    shader.setUniform("reflectionFade", REFLECTION_FADE.toPx())
 
     // Shifted so that the shader works in the coordinates of the whole sheet.
     translate(-topLeft.x, -topLeft.y) {

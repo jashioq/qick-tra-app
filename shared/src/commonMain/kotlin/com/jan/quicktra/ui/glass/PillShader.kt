@@ -22,6 +22,8 @@ uniform float faceBrightness;
 uniform float faceTint;
 uniform float faceGlow;
 uniform float faceGlowSpread;
+uniform float outerSoftness;
+uniform float reflectionFade;
 """ + GRAIN_NOISE_SOURCE + """
 // The frosted sheet under the button. Must match drawGlow and the frost shader.
 float3 sheet(float2 point) {
@@ -86,7 +88,12 @@ half4 main(float2 coord) {
 
     // Refraction: the curve bends what is behind it.
     float2 bend = -side * slope * slope * slope * bevel * refraction;
-    float3 color = frosted(sheet(center + p * 0.93 + bend), coord) * 1.08;
+    float3 color = frosted(sheet(center + p * 0.93 + bend), coord);
+
+    // How the face is painted, easing into the bezel's own lift towards the edge.
+    float face = 1.0 - slope;
+    color *= 1.0 + mix(0.08, faceBrightness, face);
+    color = mix(color, tone, clamp(faceTint * strength * face, 0.0, 1.0));
 
     // Only the curved bezel is brighter on the side facing the light and dimmer on the far one.
     // With the light right behind, lean is zero and all sides look the same.
@@ -113,16 +120,20 @@ half4 main(float2 coord) {
     float fade = 1.0 - clamp(fromFace / faceGlowSpread, 0.0, 1.0);
     float around = fade * fade * clamp(fromFace + 0.5, 0.0, 1.0);
 
-    float lit = reflection * 1.3 * gloss
-        // A glow round the face, sharp against it and fading outwards, to crisp up its edge.
-        + around * faceGlow * (1.0 + 0.4 * facing)
+    float reflected = reflection * 1.3 * gloss
         + inner * 0.35 * gloss
         + edgeOn * (0.06 + 0.25 * max(facing, 0.0)) * gloss
         // With the light right behind, the whole curve gathers it.
         + slope * slope * (1.0 - length(lean)) * 0.2;
+    // Dimmed the closer it gets to the outer edge, down to nothing on the edge itself.
+    float kept = reflectionFade > 0.0 ? smoothstep(0.0, reflectionFade, -d) : 1.0;
+    // A glow round the face, sharp against it and fading outwards, to crisp up its edge.
+    float lit = reflected * kept + around * faceGlow * (1.0 + 0.4 * facing);
     // Blending towards the tone, not adding to it, so the hue cannot drift.
     color = mix(color, tone, clamp(lit * strength, 0.0, 1.0));
 
-    return half4(float4(min(color, float3(1.0)), 1.0) * coverage);
+    // The outer edge eases into the sheet instead of ending in a line.
+    float opacity = coverage * smoothstep(0.0, max(outerSoftness, 0.5), -d);
+    return half4(float4(min(color, float3(1.0)), 1.0) * opacity);
 }
 """
