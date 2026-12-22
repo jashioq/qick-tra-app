@@ -1,4 +1,4 @@
-package com.jan.quicktra.ui.glass
+package com.jan.quicktra.ui.glass.shader
 
 import android.graphics.RuntimeShader
 import android.os.Build
@@ -17,6 +17,9 @@ private class AndroidShader(source: String) : PlatformShader {
     override fun setUniform(name: String, value: Float) = shader.setFloatUniform(name, value)
 
     override fun setUniform(name: String, x: Float, y: Float) = shader.setFloatUniform(name, x, y)
+
+    override fun setUniform(name: String, x: Float, y: Float, z: Float) =
+        shader.setFloatUniform(name, x, y, z)
 
     override fun toBrush(): Brush = brush
 }

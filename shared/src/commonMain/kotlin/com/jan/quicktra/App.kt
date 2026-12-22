@@ -14,6 +14,9 @@ import com.jan.quicktra.navigation.MainNavigation
 import com.jan.quicktra.navigation.OnboardingNavigation
 import com.jan.quicktra.presentation.root.RootState
 import com.jan.quicktra.presentation.root.RootViewModel
+import com.jan.quicktra.ui.glass.DriftingLightEffect
+import com.jan.quicktra.ui.glass.GlassScene
+import com.jan.quicktra.ui.glass.rememberLightState
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -29,7 +32,11 @@ fun App(
                     // Blank splash while the stored flag is being read.
                     RootState.Loading -> Box(Modifier.fillMaxSize())
                     RootState.Onboarding -> OnboardingNavigation()
-                    RootState.Main -> MainNavigation()
+                    RootState.Main -> {
+                        val light = rememberLightState()
+                        DriftingLightEffect(light)
+                        GlassScene(light) { MainNavigation() }
+                    }
                 }
             }
         }

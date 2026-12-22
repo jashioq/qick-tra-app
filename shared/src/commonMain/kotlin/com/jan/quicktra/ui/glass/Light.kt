@@ -1,0 +1,56 @@
+package com.jan.quicktra.ui.glass
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+private val DEFAULT_POSITION = Offset(0.5f, 0.5f)
+private val DEFAULT_COLOR = Color.hsv(hue = 250f, saturation = 0.75f, value = 1f)
+private val DEFAULT_RADIUS = 500.dp
+private val DEFAULT_DEPTH = 100.dp
+
+/**
+ * The light behind the frosted sheet. Set any property at any time, from an effect, an animation or
+ * a callback. Everything in the [GlassScene] follows.
+ *
+ * The glass reads it only while drawing, so changing it redraws and never recomposes.
+ */
+@Stable
+class LightState(
+    position: Offset = DEFAULT_POSITION,
+    color: Color = DEFAULT_COLOR,
+    brightness: Float = 1f,
+    radius: Dp = DEFAULT_RADIUS,
+    depth: Dp = DEFAULT_DEPTH,
+) {
+    /** Fraction of the scene, from the top left corner. Outside 0..1 the light is off screen. */
+    var position by mutableStateOf(position)
+
+    var color by mutableStateOf(color)
+
+    /** 0 is off, 1 is normal. Above 1 the sheet still gets brighter, but plates do not react more. */
+    var brightness by mutableStateOf(brightness)
+
+    /** How far the light reaches from its center. */
+    var radius by mutableStateOf(radius)
+
+    /** How far behind the sheet it sits. Further away, reflections turn more gently as it moves. */
+    var depth by mutableStateOf(depth)
+}
+
+/** Remembers a light that starts with these values. Change it through the returned state. */
+@Composable
+fun rememberLightState(
+    position: Offset = DEFAULT_POSITION,
+    color: Color = DEFAULT_COLOR,
+    brightness: Float = 1f,
+    radius: Dp = DEFAULT_RADIUS,
+    depth: Dp = DEFAULT_DEPTH,
+): LightState = remember { LightState(position, color, brightness, radius, depth) }
