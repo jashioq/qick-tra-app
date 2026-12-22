@@ -36,9 +36,12 @@ private val REFLECTION_FADE = 12.dp
 
 // How strongly the curved bezel bends what is behind it, how strong the reflections are, and how
 // much brighter the bezel is on the side facing the light. 0 turns an effect off.
-private const val REFRACTION = 1.3f
-private const val GLOSS = 1f
-private const val BEZEL_LIGHT = 0.4f
+private const val REFRACTION = 1f
+private const val GLOSS = 0.5f
+// Strength of the reflections on the side turned away from the light: 0 is off, 1 is as strong as
+// the rest.
+private const val FAR_REFLECTION = 0.2f
+private const val BEZEL_LIGHT = 1f
 
 // A base glow round the face that sharpens its edge: how strong it is (0 is off), and how far it
 // fades towards the outer side.
@@ -46,12 +49,15 @@ private const val FACE_GLOW = 0f
 private val FACE_GLOW_SPREAD = 1.dp
 
 // How the flat face is painted over the sheet.
-// Brightness: 0 matches the sheet, 0.3 is clearly raised, negative is darker.
-private const val FACE_BRIGHTNESS = 0f
+// Light: how much brighter the face is than what is behind it, from the least light on it to the
+// most. 0.1 is 10% brighter.
+private const val FACE_LIGHT_MIN = 0.1f
+private const val FACE_LIGHT_MAX = 0.4f
 // Tint: how much the face fills with the light's color, from 0 (none) to 1.
 private const val FACE_TINT = 0f
-// The most the light brightens the face over what is behind it: 0.5 is 50% brighter, 0 is off.
-private const val FACE_LIGHT = 0.5f
+
+// How much of the frost's grain shows on the face: 0 is smooth, 1 is as grainy as the sheet.
+private const val FACE_GRAIN = 0f
 
 // Pressing flattens the curve to this fraction of its width.
 private const val PRESSED_BEVEL = 0.6f
@@ -115,12 +121,14 @@ private fun DrawScope.drawGlassPill(
     shader.setUniform("depth", LIGHT_DEPTH.toPx())
     shader.setUniform("refraction", REFRACTION)
     shader.setUniform("gloss", GLOSS)
+    shader.setUniform("farReflection", FAR_REFLECTION)
     shader.setUniform("band", BEZEL_LIGHT)
     shader.setUniform("faceGlow", FACE_GLOW)
     shader.setUniform("faceGlowSpread", FACE_GLOW_SPREAD.toPx())
-    shader.setUniform("faceBrightness", FACE_BRIGHTNESS)
+    shader.setUniform("faceLightMin", FACE_LIGHT_MIN)
     shader.setUniform("faceTint", FACE_TINT)
-    shader.setUniform("faceLight", FACE_LIGHT)
+    shader.setUniform("faceGrain", FACE_GRAIN)
+    shader.setUniform("faceLightMax", FACE_LIGHT_MAX)
     shader.setUniform("brightest", settings.brightness.endInclusive)
     shader.setUniform("outerSoftness", OUTER_SOFTNESS.toPx())
     shader.setUniform("reflectionFade", REFLECTION_FADE.toPx())
