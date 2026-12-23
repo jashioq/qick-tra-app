@@ -32,25 +32,25 @@ import kotlin.math.ceil
 
 // PROTOTYPE: everything in this file is for trying out looks.
 
-/** How something [etched] looks. Everything but the softness goes from 0, off, to about 1. */
+/** How something [etched] looks. Everything but the softness goes from 0, off, to 1 or 2. */
 @Immutable
 data class EtchStyle(
     /** How soft and worn the shape is, as a share of its size. */
-    val softness: Float = 0.028f,
+    val softness: Float = 0.0118f,
     /** How deep the cut looks. */
-    val depth: Float = 1f,
+    val depth: Float = 2f,
     /** How milky the roughened glass is. */
-    val frost: Float = 0.6f,
+    val frost: Float = 0.32f,
     /** How strongly the walls catch the light. */
-    val shine: Float = 0.6f,
+    val shine: Float = 0.36f,
     /** How much light strays out of the cut into the glass around it. */
-    val glow: Float = 0.5f,
+    val glow: Float = 1.18f,
     /** How white the scattered light is. 0 keeps the full color of the light. */
-    val pale: Float = 0.6f,
+    val pale: Float = 0.71f,
     /** Uneven frosting, imperfect outlines and tiny glints. */
-    val texture: Float = 0.5f,
+    val texture: Float = 0.57f,
     /** How thick the glass behind the cut is: sets how far its shadow falls. */
-    val thickness: Float = 0.5f,
+    val thickness: Float = 1.15f,
 ) {
     companion object {
         val Sandblasted = EtchStyle(0.022f, 0.3f, 0.95f, 0.15f, 0.4f, 0.7f, 0.7f, 0.3f)

@@ -15,9 +15,9 @@ import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 private const val NORMAL_BRIGHTNESS = 1f
-// The sheet gets no brighter above 2.5, so a click also makes the light reach further.
-private const val CLICK_BRIGHTNESS = 2.5f
-private val CLICK_RADIUS = DEFAULT_RADIUS * 1.5f
+// The sheet gets no brighter above 2.5. A click stays below that and makes the light reach further.
+private const val CLICK_BRIGHTNESS = 1.8f
+private val CLICK_RADIUS = DEFAULT_RADIUS * 1.35f
 private const val BRIGHTEN_MILLIS = 300
 private const val DIM_MILLIS = 1_500
 
