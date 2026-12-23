@@ -15,7 +15,7 @@ All paths are under `shared/src/commonMain/kotlin/com/jan/quicktra/`.
 | `presentation/base` | `BaseViewModel` |
 | `presentation/root` | `RootViewModel`, `RootState` |
 | `presentation/<feature>/<screen>` | One screen |
-| `ui/glass` | Glass UI: the light, the frosted background and glass plates |
+| `ui/glass` | Glass UI: the light, the frosted background, glass plates and etching |
 | `navigation` | Routes, nav config, `NavDisplay`s |
 | `domain/repository` | Repository interfaces |
 | `data` | Repository implementations, DataStore |
@@ -33,63 +33,65 @@ There is no use-case layer by default: ViewModels call repositories directly (se
 | `GlassScene(light, frost)` | Shares the light and the frost. Draws nothing itself |
 | `FrostedBackground()` | The frosted sheet with the light behind it. Goes first on a screen |
 | `Modifier.glassPlate(cornerRadius, style)` | Makes any component a raised plate of glass |
-| `LightState` | The light: position, color, brightness, radius, depth. The glass reads it |
-| `LightController(light)` | Controls the light: glide or jump to a position, set color and the rest |
-| `OrbitingLightEffect(controller, orbit)` | Moves the light around along the edges, or to the controller's `target` and back. `App()` uses this |
-| `DriftingLightEffect(controller, drift)` | Random generator: drifts positions and colors. `App()` uses it for the color |
+| `GlassButton(onClick, cornerRadius, style)` | A plate that can be clicked, with its content in the center |
+| `Modifier.etched(scale, style)` | Cuts any content into the glass instead of drawing it |
+| `EtchedText`, `EtchedIcon` | Text and icons that are etched |
+| `LightState` | The light: position, color, brightness, radius, depth and target |
+| `OrbitingLightEffect(light, orbit)` | Moves the light around along the edges, or to its target and back |
+| `SpotlightEffect(light, spotlight)` | Brightens the light while it has a target |
+| `DriftingColorEffect(light, drift)` | Drifts the light through random colors |
 
 ```kotlin
 Box(Modifier.fillMaxSize()) {
     FrostedBackground()
-    Column(Modifier.glassPlate(cornerRadius = 32.dp).padding(24.dp)) { /* a card */ }
+    Column(Modifier.glassPlate(cornerRadius = 32.dp).padding(24.dp)) {
+        EtchedText("A card", 24.sp)
+    }
 }
 ```
 
-`glassPlate` only draws. Size, clicks and padding belong to the component. Defaults for all plates
-are in `GlassPlateStyle`.
+`glassPlate` and `etched` only draw. Size, clicks and padding belong to the component.
+
+### Changing the look
+
+The defaults of `GlassPlateStyle`, `EtchStyle` and `Frost` are the look of the app. Change them there
+to restyle everything, or pass a style to change a single component:
+
+```kotlin
+EtchedText("Play", 17.sp, style = EtchStyle(depth = 1f))
+Modifier.glassPlate(style = GlassPlateStyle(shine = 0.5f))
+Row(Modifier.etched(scale = 24.dp)) { /* anything with a transparent background */ }
+```
 
 ### Controlling the light
 
-`LightController` only carries out what it is told. What tells it is a separate part: the
-orbit, the random generator or your own code.
-
-```kotlin
-val light = rememberLightState()
-val controller = remember(light) { LightController(light) }
-
-controller.moveTo(Offset(0.2f, 0.8f)) // suspends, glides there, faster the further it is
-controller.jumpTo(Offset(0.5f, 0.5f)) // at once
-controller.color = Color.Red
-
-// With OrbitingLightEffect, which otherwise keeps the light going around:
-controller.target = Offset(0.2f, 0.8f) // glides there and stays
-controller.target = null // glides back to its path
-```
-
-`App()` provides its controller as `LocalLightController`. Screen1 uses its `target` to keep the
-light on a clicked plate for 5 seconds.
-
-Screens can also set the properties of the `LightState` directly. Setting the position stops a glide:
+Screens get the light from the scene. Set a `target` to take it somewhere. The effects in `App()`
+glide it there, brighten it, and bring it back once the target is null. Screen1 does this to keep
+the light on a clicked plate for 5 seconds:
 
 ```kotlin
 val light = LocalGlassScene.current.light
 
-LaunchedEffect(light) {
-    animate(light.brightness, 0.3f) { value, _ -> light.brightness = value }
+DisposableEffect(state.litPlate, light) {
+    light.target = state.litPlate // a fraction of the scene, such as Offset(0.2f, 0.8f)
+    onDispose { light.target = null }
 }
 ```
 
-`OrbitingLightEffect` sets the position on every frame and `DriftingLightEffect` about 30 times a
-second, so use only one of them for the position, and no `moveTo` or `jumpTo` with it. `LightOrbit`
-sets the path: its distance from the edges, its corners and its speed. `LightDrift(area = null)` drifts only the color, `LightDrift(hues = null)`
-only the position.
+All other properties can be set at any time too, except where an effect in `App()` already does:
+`OrbitingLightEffect` sets the position on every frame, `DriftingColorEffect` sets the color, and
+`SpotlightEffect` sets the brightness and radius when the target comes or goes. `LightOrbit`,
+`ColorDrift` and `Spotlight` hold their settings.
 
 ### Limits
 
 * A plate paints the sheet it lies on, not what is really under it. A plate on top of another plate
   hides that one.
 * The edge of a plate is never wider than its corner radius.
-* The shaders need Android 13. Older versions show a plain dark background and no plates.
+* Only the alpha of etched content counts. A color emoji becomes a solid shape.
+* The etching assumes the default brightening of a plate (`PLATE_FACE` in `EtchShader.kt`).
+* The shaders need Android 13. Older versions show a plain dark background, no plates, and etched
+  content drawn normally.
 
 ## Screen files
 

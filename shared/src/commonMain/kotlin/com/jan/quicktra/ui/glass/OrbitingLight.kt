@@ -32,23 +32,25 @@ data class LightOrbit(
     /** Seconds for one round. Smaller is faster. */
     val secondsPerRound: Float = 20f,
     /**
-     * How eagerly the light goes to a [LightController.target] and back. Its speed is in proportion
+     * How eagerly the light goes to a [LightState.target] and back. Its speed is in proportion
      * to how far it still has to go. At 4 it needs a bit over a second, at 8 half of that.
      */
     val eagerness: Float = 4f,
 )
 
 /**
- * Keeps the light of the [GlassScene] this is in going around while the screen is visible. When
- * [controller] gets a [LightController.target], the light glides there and stays. Once that is null
- * again, it glides back to the path, which has moved on meanwhile.
+ * Keeps the [light] going around the [GlassScene] this is in while the screen is visible. When it
+ * gets a [LightState.target], it glides there and stays. Once that is null again, it glides back to
+ * the path, which has moved on meanwhile.
+ *
+ * It sets the position on every frame, so nothing else can.
  */
 @Composable
-fun OrbitingLightEffect(controller: LightController, orbit: LightOrbit = LightOrbit()) {
+fun OrbitingLightEffect(light: LightState, orbit: LightOrbit = LightOrbit()) {
     val scene = LocalGlassScene.current
     val density = LocalDensity.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val orbiter = remember(controller, orbit) { LightOrbiter(controller, orbit) }
+    val orbiter = remember(light, orbit) { LightOrbiter(light, orbit) }
 
     LaunchedEffect(orbiter, scene, density, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -69,7 +71,7 @@ fun OrbitingLightEffect(controller: LightController, orbit: LightOrbit = LightOr
  * stays exactly on the path, corners included, once it is there.
  */
 internal class LightOrbiter(
-    private val controller: LightController,
+    private val light: LightState,
     private val orbit: LightOrbit,
 ) {
     private var round = 0f
@@ -93,7 +95,7 @@ internal class LightOrbiter(
         round = (round + seconds / orbit.secondsPerRound) % 1f
         val end = pointOnRoundedRect(path, radius, round)
 
-        val newTarget = controller.target
+        val newTarget = light.target
         val before = newTarget?.times(scene) ?: start
         val after = newTarget?.times(scene) ?: end
         val pace = (after - before) / seconds
@@ -101,7 +103,7 @@ internal class LightOrbiter(
         // Something else to follow: where the light is and how fast it goes stays the same.
         val old = followed
         if (old == null) {
-            distance = controller.position * scene - before
+            distance = light.position * scene - before
             velocity = -pace
         } else if (newTarget != target) {
             distance += old - before
@@ -118,7 +120,7 @@ internal class LightOrbiter(
         followed = after
         followedVelocity = pace
         val position = after + distance
-        controller.jumpTo(Offset(position.x / scene.width, position.y / scene.height))
+        light.position = Offset(position.x / scene.width, position.y / scene.height)
     }
 }
 

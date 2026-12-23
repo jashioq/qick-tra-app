@@ -1,38 +1,31 @@
 package com.jan.quicktra.ui.glass
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.paint
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.TraversableNode
+import androidx.compose.ui.node.findNearestAncestor
 import androidx.compose.ui.node.invalidateDraw
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.jan.quicktra.ui.glass.shader.ETCH_SHADER
 import com.jan.quicktra.ui.glass.shader.PlatformShader
 import kotlin.math.ceil
 
-// PROTOTYPE: everything in this file is for trying out looks.
-
-/** How something [etched] looks. Everything but the softness goes from 0, off, to 1 or 2. */
+/**
+ * How something [etched] looks. Change the defaults here to restyle all of it. Everything but the
+ * softness goes from 0, off, to 1 or 2.
+ */
 @Immutable
 data class EtchStyle(
     /** How soft and worn the shape is, as a share of its size. */
@@ -51,73 +44,29 @@ data class EtchStyle(
     val texture: Float = 0.57f,
     /** How thick the glass behind the cut is: sets how far its shadow falls. */
     val thickness: Float = 1.15f,
-) {
-    companion object {
-        val Sandblasted = EtchStyle(0.022f, 0.3f, 0.95f, 0.15f, 0.4f, 0.7f, 0.7f, 0.3f)
-        val Engraved = EtchStyle()
-        val Carved = EtchStyle(0.04f, 1.5f, 0.2f, 0.9f, 0.3f, 0.6f, 0.2f, 1f)
-        val EdgeLit = EtchStyle(0.03f, 0.6f, 0.5f, 0.7f, 1.2f, 0.25f, 0.4f, 0.4f)
-    }
-}
+)
 
 /**
- * Cuts the content into the glass instead of drawing it. Only its alpha counts, not its color.
+ * Cuts the content into the glass instead of drawing it: text, an icon or a whole layout. Only its
+ * alpha counts, not its color, so anything without a transparent background becomes a solid block.
  *
- * The content is drawn once into a bitmap and kept, so that a moving light doesn't draw it again.
- * Pass a new [key] whenever the content looks different. A new size is noticed without it.
+ * The content is drawn into a bitmap, again only when it changes and not when the light moves.
  *
- * @param scale how big the shape is, such as the font size. The softness is a share of it.
+ * @param scale how big the shape is, such as the font size. The softness is a share of it, and so is
+ * how far the halo and the shadow reach.
  */
-fun Modifier.etched(key: Any?, scale: Dp, style: EtchStyle = EtchStyle()): Modifier =
-    drawWithContent { if (EtchLab.visible) drawContent() } then EtchedElement(key, scale, style)
-
-@Composable
-fun EtchedText(
-    text: String,
-    fontSize: TextUnit,
-    modifier: Modifier = Modifier,
-    weight: FontWeight = FontWeight.Bold,
-    style: EtchStyle = EtchLab.style,
-) {
-    val scale = with(LocalDensity.current) { fontSize.toDp() }
-    Text(
-        text = text,
-        modifier = modifier
-            .etched(listOf(text, fontSize, weight), scale, style)
-            .padding(scale * 0.12f),
-        color = Color.White,
-        fontSize = fontSize,
-        fontWeight = weight,
-        lineHeight = fontSize * 1.2f,
-    )
-}
-
-@Composable
-fun EtchedIcon(
-    icon: ImageVector,
-    size: Dp,
-    modifier: Modifier = Modifier,
-    style: EtchStyle = EtchLab.style,
-) {
-    Box(
-        modifier
-            .etched(icon, size, style)
-            .padding(size * 0.12f)
-            .size(size)
-            .paint(rememberVectorPainter(icon), contentScale = ContentScale.Fit),
-    )
-}
+fun Modifier.etched(scale: Dp, style: EtchStyle = EtchStyle()): Modifier =
+    // The layer keeps the two apart: the light redraws only what is outside it, the content only
+    // what is inside.
+    this then EtchedElement(scale, style) then Modifier.graphicsLayer() then EtchMaskElement
 
 private data class EtchedElement(
-    val key: Any?,
     val scale: Dp,
     val style: EtchStyle,
 ) : ModifierNodeElement<EtchedNode>() {
-    override fun create() = EtchedNode(key, scale, style)
+    override fun create() = EtchedNode(scale, style)
 
     override fun update(node: EtchedNode) {
-        if (node.key != key) node.forgetMask()
-        node.key = key
         node.scale = scale
         node.style = style
         node.invalidateDraw()
@@ -130,38 +79,29 @@ private const val MASK_SCALE = 0.5f
 // Wear doesn't shrink with the shape, so small ones get softer than their share.
 private val SMALL_EXTRA = 12.dp
 
+/** Draws the cut in the shape of [mask], which the [EtchMaskNode] further in keeps up to date. */
 private class EtchedNode(
-    var key: Any?,
     var scale: Dp,
     var style: EtchStyle,
-) : SceneDrawNode(ETCH_SHADER) {
+) : SceneDrawNode(ETCH_SHADER), TraversableNode {
 
-    private var maskSize = Size.Unspecified
+    override val traverseKey: Any get() = EtchedNode::class
+
+    // Empty, so nothing is cut until the content has been drawn.
+    var mask by mutableStateOf(ImageBitmap(1, 1))
+    private var shaderMask: ImageBitmap? = null
 
     override val showsContent get() = false
 
     // The halo and the shadow reach outside the shape.
     override fun DrawScope.bleed() = scale.toPx() * 0.3f
 
-    fun forgetMask() {
-        maskSize = Size.Unspecified
-    }
-
     override fun ContentDrawScope.prepare(shader: PlatformShader) {
-        if (maskSize == size) return
-        maskSize = size
-        val mask = ImageBitmap(
-            ceil(size.width * MASK_SCALE).toInt().coerceAtLeast(1),
-            ceil(size.height * MASK_SCALE).toInt().coerceAtLeast(1),
-        )
-        val screen = drawContext.canvas
-        drawContext.canvas = Canvas(mask).apply { scale(MASK_SCALE, MASK_SCALE) }
-        try {
-            drawContent()
-        } finally {
-            drawContext.canvas = screen
-        }
-        shader.setImage("mask", mask)
+        // Shows nothing, but brings the mask up to date if the content has changed.
+        drawContent()
+        val current = mask
+        if (current !== shaderMask) shader.setImage("mask", current)
+        shaderMask = current
     }
 
     override fun DrawScope.setUniforms(shader: PlatformShader, topLeft: Offset) {
@@ -177,5 +117,31 @@ private class EtchedNode(
         shader.setUniform("thickness", style.thickness)
         shader.setUniform("onePoint", density)
         shader.setUniform("shapeSize", scale.toPx())
+    }
+}
+
+private data object EtchMaskElement : ModifierNodeElement<EtchMaskNode>() {
+    override fun create() = EtchMaskNode()
+    override fun update(node: EtchMaskNode) = Unit
+}
+
+/** Draws the content into the mask of the [EtchedNode] around it instead of on the screen. */
+private class EtchMaskNode : Modifier.Node(), DrawModifierNode {
+    override fun ContentDrawScope.draw() {
+        val etched = findNearestAncestor(EtchedNode::class) as? EtchedNode
+        if (etched == null || !etched.hasShader) return drawContent()
+
+        val mask = ImageBitmap(
+            ceil(size.width * MASK_SCALE).toInt().coerceAtLeast(1),
+            ceil(size.height * MASK_SCALE).toInt().coerceAtLeast(1),
+        )
+        val screen = drawContext.canvas
+        drawContext.canvas = Canvas(mask).apply { scale(MASK_SCALE, MASK_SCALE) }
+        try {
+            drawContent()
+        } finally {
+            drawContext.canvas = screen
+        }
+        etched.mask = mask
     }
 }

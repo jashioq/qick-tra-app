@@ -19,8 +19,7 @@ class LightOrbiterTest {
     private val path = Rect(20f, 20f, 380f, 780f)
 
     private val light = LightState(position = Offset(0.5f, 0.5f))
-    private val controller = LightController(light)
-    private val orbiter = LightOrbiter(controller, orbit)
+    private val orbiter = LightOrbiter(light, orbit)
 
     /** Where the light is after each frame, in pixels. */
     private fun run(seconds: Float): List<Offset> = List((seconds / FRAME).toInt()) {
@@ -60,11 +59,11 @@ class LightOrbiterTest {
     @Test
     fun visitsTheTargetAndComesBackToThePath() {
         run(5f)
-        controller.target = Offset(0.5f, 0.4f)
+        light.target = Offset(0.5f, 0.4f)
         run(5f)
         assertTrue((pixels() - Offset(200f, 320f)).getDistance() < 0.1f)
 
-        controller.target = null
+        light.target = null
         run(4f)
         assertTrue(offPath(pixels()) < 0.1f)
     }
@@ -73,7 +72,7 @@ class LightOrbiterTest {
     fun neverSnapsNotEvenWhenTheTargetChangesOnTheWay() {
         val points = run(3f).toMutableList()
         listOf(Offset(0.5f, 0.9f), Offset(0.2f, 0.1f), null, Offset(0.9f, 0.5f), null).forEach {
-            controller.target = it
+            light.target = it
             // Shorter than a glide takes.
             points += run(0.4f)
         }
@@ -89,9 +88,8 @@ class LightOrbiterTest {
     fun movesFasterTheFurtherItHasToGo() {
         fun fastest(target: Offset): Float {
             val light = LightState(position = Offset(0.5f, 0.1f))
-            val controller = LightController(light)
-            controller.target = target
-            val orbiter = LightOrbiter(controller, orbit)
+            light.target = target
+            val orbiter = LightOrbiter(light, orbit)
             var last = light.position
             return (1..120).maxOf {
                 orbiter.advance(FRAME, scene, Density(1f))

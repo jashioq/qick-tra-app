@@ -1,11 +1,11 @@
 package com.jan.quicktra.ui.glass.shader
 
 /**
- * PROTOTYPE. A shape etched into the glass, given as the alpha of `mask`.
+ * A shape etched into the glass, given as the alpha of `mask`.
  *
  * It is laid over the plate as real frosting is: the roughened glass holds back part of the light
  * coming through and scatters its own share, which is paler than the light itself. So it needs to
- * know nothing about the plate.
+ * know nothing about the plate, except for about how bright it is: PLATE_FACE.
  */
 internal const val ETCH_SHADER = SCENE_SOURCE + """
 uniform shader mask;
@@ -21,6 +21,10 @@ uniform float glow;
 uniform float pale;
 uniform float texture;
 uniform float thickness;
+
+// How much brighter than the sheet the face of a plate is. It goes with the default brightening in
+// GlassPlateStyle. The etching does not notice when a single plate has another one.
+const float PLATE_FACE = 2.1;
 
 float cut(float2 point) {
     return mask.eval((point - origin) * maskScale).a;
@@ -42,8 +46,8 @@ half4 main(float2 coord) {
     // Length 0 with the light right behind, near 1 with the light far to one side.
     float2 across = toLight / sqrt(dot(toLight, toLight) + lightDepth * lightDepth);
     float3 through = sheet(coord);
-    // About as bright as the face of a plate is here.
-    float level = max(through.r, max(through.g, through.b)) * 2.1;
+    // How bright the plate is here.
+    float level = max(through.r, max(through.g, through.b)) * PLATE_FACE;
     // Rough glass scatters mostly straight on, so it flares up where the light is right behind it.
     float flare = clamp(brightness, 0.0, 1.0) * exp(-16.0 * away * away);
 

@@ -12,7 +12,6 @@ uniform float2 center;
 uniform float2 halfSize;
 uniform float cornerRadius;
 uniform float edgeWidth;
-uniform float edgeFade;
 uniform float onePoint;
 uniform float shine;
 uniform float minBrightening;
@@ -131,8 +130,7 @@ half4 main(float2 coord) {
     color += soft * (inner * 0.14 + ring * 0.14 + bloom * 0.3 + hairline * 0.2) * strength;
 
     // --- Outline ---
-    float solid = edgeFade > 0.5 ? smoothstep(0.0, edgeFade, -d) : 1.0;
     color += dither(coord);
-    return half4(float4(clamp(color, 0.0, 1.0), 1.0) * coverage * solid);
+    return half4(float4(clamp(color, 0.0, 1.0), 1.0) * coverage);
 }
 """

@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 
 private val DEFAULT_POSITION = Offset(0.5f, 0.5f)
 private val DEFAULT_COLOR = Color.hsv(hue = 250f, saturation = 0.75f, value = 1f)
-internal val DEFAULT_RADIUS = 500.dp
+private val DEFAULT_RADIUS = 500.dp
 private val DEFAULT_DEPTH = 100.dp
 
 /**
@@ -43,6 +43,13 @@ class LightState(
 
     /** How far behind the sheet it sits. Further away, reflections turn more gently as it moves. */
     var depth by mutableStateOf(depth)
+
+    /**
+     * Where the light should go and stay, as a fraction of the scene. Null lets it go back to its
+     * path. [OrbitingLightEffect] takes it there and [SpotlightEffect] brightens it. Without them
+     * it does nothing.
+     */
+    var target: Offset? by mutableStateOf(null)
 }
 
 /** Remembers a light that starts with these values. Change it through the returned state. */

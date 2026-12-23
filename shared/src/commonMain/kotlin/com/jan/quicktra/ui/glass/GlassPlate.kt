@@ -16,8 +16,6 @@ import com.jan.quicktra.ui.glass.shader.PlatformShader
 data class GlassPlateStyle(
     /** Width of the rounded edge. Wider looks more like a drop. Never more than the corner radius. */
     val edgeWidth: Dp = 24.dp,
-    /** How far in from the outline the plate fades into the sheet. 0 gives a sharp outline. */
-    val edgeFade: Dp = 0.dp,
     /** How strong the reflections on the edge are. 0 turns them off. */
     val shine: Float = 1f,
     /** How much brighter the face is than the sheet with no light on it. 0.1 is 10% brighter. */
@@ -69,7 +67,6 @@ private class GlassPlateNode(
         shader.setUniform("halfSize", size.width / 2f, size.height / 2f)
         shader.setUniform("cornerRadius", radius)
         shader.setUniform("edgeWidth", edgeWidth)
-        shader.setUniform("edgeFade", style.edgeFade.toPx())
         shader.setUniform("onePoint", density)
         shader.setUniform("shine", style.shine)
         shader.setUniform("minBrightening", style.minBrightening)
