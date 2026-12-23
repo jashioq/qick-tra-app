@@ -19,11 +19,13 @@ data class GlassPlateStyle(
     /** How far in from the outline the plate fades into the sheet. 0 gives a sharp outline. */
     val edgeFade: Dp = 12.dp,
     /** How strong the reflections on the edge are. 0 turns most of them off. */
-    val shine: Float = 0.5f,
+    val shine: Float = 1.5f,
     /** How much brighter the face is than the sheet with no light on it. 0.1 is 10% brighter. */
-    val minBrightening: Float = 0.1f,
+    val minBrightening: Float = 1f,
     /** The same, with the light right behind it. */
-    val maxBrightening: Float = 0.4f,
+    val maxBrightening: Float = 1.2f,
+    /** How strong the reflections are with no light on the plate, 1 being right behind it. */
+    val minReflection: Float = 1f,
 )
 
 /**
@@ -71,5 +73,6 @@ private class GlassPlateNode(
         shader.setUniform("shine", style.shine)
         shader.setUniform("minBrightening", style.minBrightening)
         shader.setUniform("maxBrightening", style.maxBrightening)
+        shader.setUniform("minReflection", style.minReflection)
     }
 }

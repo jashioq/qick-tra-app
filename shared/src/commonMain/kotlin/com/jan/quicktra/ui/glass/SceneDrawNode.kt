@@ -30,6 +30,12 @@ internal abstract class SceneDrawNode(shaderSource: String) :
     /** Sets what the shader needs besides the scene. [topLeft] is the component's in the scene. */
     protected open fun DrawScope.setUniforms(shader: PlatformShader, topLeft: Offset) = Unit
 
+    /** False if the shader stands in for the content instead of going behind it. */
+    protected open val showsContent: Boolean get() = true
+
+    /** Runs before each draw, for a shader that needs the content itself. */
+    protected open fun ContentDrawScope.prepare(shader: PlatformShader) = Unit
+
     /** Drawn where custom shaders are not available (Android below 13). */
     protected open fun DrawScope.drawWithoutShader(scene: GlassSceneState) = Unit
 
@@ -40,6 +46,7 @@ internal abstract class SceneDrawNode(shaderSource: String) :
     override fun ContentDrawScope.draw() {
         val scene = currentValueOf(LocalGlassScene)
         if (shader != null) {
+            prepare(shader)
             shader.setSceneUniforms(scene, density = this)
             setUniforms(shader, topLeft)
             translate(-topLeft.x, -topLeft.y) {
@@ -48,6 +55,6 @@ internal abstract class SceneDrawNode(shaderSource: String) :
         } else {
             drawWithoutShader(scene)
         }
-        drawContent()
+        if (showsContent || shader == null) drawContent()
     }
 }

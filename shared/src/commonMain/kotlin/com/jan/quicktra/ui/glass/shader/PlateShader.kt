@@ -13,9 +13,8 @@ uniform float edgeFade;
 uniform float shine;
 uniform float minBrightening;
 uniform float maxBrightening;
+uniform float minReflection;
 
-// Reflections with no light on the plate, as a share of those with the light right behind it.
-const float MIN_REFLECTION = 0.15;
 // Reflections on the side turned away from the light, as a share of the rest.
 const float FAR_SIDE = 0.2;
 
@@ -59,7 +58,7 @@ half4 main(float2 coord) {
     // 1 with the light right behind the plate at normal brightness, near 0 far away.
     float reached = clamp(brightness, 0.0, 1.0) * exp(-4.5 * away * away);
     float brightening = mix(minBrightening, maxBrightening, reached);
-    float strength = mix(MIN_REFLECTION, 1.0, reached);
+    float strength = mix(minReflection, 1.0, reached);
 
     // --- What shows through the glass ---
     // The edge bends what is behind it. The face is smooth, the edge turns as grainy as the sheet.

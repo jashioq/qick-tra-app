@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jan.quicktra.navigation.MainNavigation
@@ -17,6 +18,7 @@ import com.jan.quicktra.navigation.OnboardingNavigation
 import com.jan.quicktra.presentation.root.RootState
 import com.jan.quicktra.presentation.root.RootViewModel
 import com.jan.quicktra.ui.glass.DriftingLightEffect
+import com.jan.quicktra.ui.glass.EtchLabPanel
 import com.jan.quicktra.ui.glass.GlassScene
 import com.jan.quicktra.ui.glass.LightController
 import com.jan.quicktra.ui.glass.LightDrift
@@ -44,8 +46,12 @@ fun App(
                         // Only the color drifts. The position follows the finger.
                         DriftingLightEffect(controller, LightDrift(area = null))
                         CompositionLocalProvider(LocalLightController provides controller) {
-                            GlassScene(light, Modifier.moveLightWithFinger(controller)) {
-                                MainNavigation()
+                            Box(Modifier.fillMaxSize()) {
+                                GlassScene(light, Modifier.moveLightWithFinger(controller)) {
+                                    MainNavigation()
+                                }
+                                // PROTOTYPE
+                                EtchLabPanel(Modifier.align(Alignment.BottomCenter))
                             }
                         }
                     }
