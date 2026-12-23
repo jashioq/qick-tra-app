@@ -15,8 +15,6 @@ uniform float edgeWidth;
 uniform float edgeFade;
 uniform float onePoint;
 uniform float shine;
-uniform float shadow;
-uniform float shadowSize;
 uniform float minBrightening;
 uniform float maxBrightening;
 uniform float minReflection;
@@ -49,7 +47,11 @@ half4 main(float2 coord) {
     float beyondLength = length(beyond);
     // Distance to the outline, negative inside.
     float d = beyondLength + min(max(fromCorner.x, fromCorner.y), 0.0) - cornerRadius;
+    // Nothing outside the plate is painted.
     float coverage = clamp(0.5 - d, 0.0, 1.0);
+    if (coverage <= 0.0) {
+        return half4(0.0);
+    }
 
     // --- Light on the plate ---
     float2 toLight = light - center;
@@ -60,14 +62,6 @@ half4 main(float2 coord) {
     // 1 with the light right behind the plate at normal brightness, near 0 far away.
     float reached = clamp(brightness, 0.0, 1.0) * exp(-4.5 * away * away);
     float brightening = mix(minBrightening, maxBrightening, reached);
-
-    // --- Shadow on the sheet ---
-    // Darkest right at the outline, where the plate touches the sheet.
-    float gap = max(d, 0.0) / max(shadowSize, 1.0);
-    float shade = shadow * (0.6 * exp(-5.0 * gap) + 0.4 * exp(-24.0 * gap)) * smoothstep(1.0, 0.5, gap);
-    if (coverage <= 0.0) {
-        return half4(0.0, 0.0, 0.0, half(shade));
-    }
 
     // Directions outwards: of an oval filling the plate, and of the nearest edge.
     float2 oval = normalize(p / (halfSize * halfSize) + float2(0.0, 0.000001));
@@ -139,8 +133,6 @@ half4 main(float2 coord) {
     // --- Outline ---
     float solid = edgeFade > 0.5 ? smoothstep(0.0, edgeFade, -d) : 1.0;
     color += dither(coord);
-    float opaque = coverage * solid;
-    // On the outline itself, the shadow fills what the plate leaves of the pixel.
-    return half4(float4(clamp(color, 0.0, 1.0) * opaque, opaque + (1.0 - opaque) * shade));
+    return half4(float4(clamp(color, 0.0, 1.0), 1.0) * coverage * solid);
 }
 """
