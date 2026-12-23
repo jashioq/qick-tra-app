@@ -5,6 +5,9 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -20,7 +23,7 @@ val LocalLightController = staticCompositionLocalOf<LightController> {
 
 /**
  * Controls a [LightState]: moves it smoothly or at once, and sets how it looks. It decides nothing
- * itself. Something else does, such as [moveLightWithFinger] or [DriftingLightEffect].
+ * itself. Something else does, such as [OrbitingLightEffect] or [DriftingLightEffect].
  *
  * @param stiffness how quickly [moveTo] gets there, unless it is told otherwise. Higher is quicker.
  */
@@ -33,6 +36,12 @@ class LightController(
 
     /** Where the light is now, see [LightState.position]. */
     val position: Offset get() = light.position
+
+    /**
+     * Where the [OrbitingLightEffect] should take the light, a fraction of the scene. Null lets it
+     * go back to its path. Does nothing without that effect.
+     */
+    var target: Offset? by mutableStateOf(null)
 
     var color: Color by light::color
     var brightness: Float by light::brightness

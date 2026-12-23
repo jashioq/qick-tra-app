@@ -1,5 +1,6 @@
 package com.jan.quicktra.presentation.main.screen1
 
+import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.viewModelScope
 import com.jan.quicktra.presentation.base.BaseViewModel
 import kotlin.time.Duration.Companion.seconds
@@ -8,7 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-private val BRIGHT_DURATION = 5.seconds
+private val LIT_DURATION = 5.seconds
 
 class Screen1ViewModel : BaseViewModel<Screen1State, Screen1Action>(Screen1State()) {
 
@@ -16,17 +17,17 @@ class Screen1ViewModel : BaseViewModel<Screen1State, Screen1Action>(Screen1State
 
     override fun onAction(action: Screen1Action) {
         when (action) {
-            is Screen1Action.PlateClicked -> brightenLight()
+            is Screen1Action.PlateClicked -> lightUp(action.center)
         }
     }
 
-    private fun brightenLight() {
+    private fun lightUp(plate: Offset) {
         // Another click starts the time over.
         timer?.cancel()
-        _state.update { it.copy(isLightBright = true) }
+        _state.update { it.copy(litPlate = plate) }
         timer = viewModelScope.launch {
-            delay(BRIGHT_DURATION)
-            _state.update { it.copy(isLightBright = false) }
+            delay(LIT_DURATION)
+            _state.update { it.copy(litPlate = null) }
         }
     }
 }

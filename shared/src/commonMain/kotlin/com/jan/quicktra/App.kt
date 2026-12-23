@@ -23,7 +23,7 @@ import com.jan.quicktra.ui.glass.GlassScene
 import com.jan.quicktra.ui.glass.LightController
 import com.jan.quicktra.ui.glass.LightDrift
 import com.jan.quicktra.ui.glass.LocalLightController
-import com.jan.quicktra.ui.glass.moveLightWithFinger
+import com.jan.quicktra.ui.glass.OrbitingLightEffect
 import com.jan.quicktra.ui.glass.rememberLightState
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -43,11 +43,12 @@ fun App(
                     RootState.Main -> {
                         val light = rememberLightState()
                         val controller = remember(light) { LightController(light) }
-                        // Only the color drifts. The position follows the finger.
+                        // Only the color drifts. The position is up to the orbit.
                         DriftingLightEffect(controller, LightDrift(area = null))
                         CompositionLocalProvider(LocalLightController provides controller) {
                             Box(Modifier.fillMaxSize()) {
-                                GlassScene(light, Modifier.moveLightWithFinger(controller)) {
+                                GlassScene(light) {
+                                    OrbitingLightEffect(controller)
                                     MainNavigation()
                                 }
                                 // PROTOTYPE

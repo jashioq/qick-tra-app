@@ -4,9 +4,9 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jan.quicktra.ui.glass.DEFAULT_RADIUS
@@ -27,10 +27,15 @@ fun Screen1Screen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val light = LocalLightController.current
-    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(state.isLightBright, light) {
-        val bright = state.isLightBright
+    DisposableEffect(state.litPlate, light) {
+        light.target = state.litPlate
+        // Leaving the screen lets the light go.
+        onDispose { light.target = null }
+    }
+
+    val bright = state.litPlate != null
+    LaunchedEffect(bright, light) {
         val millis = if (bright) BRIGHTEN_MILLIS else DIM_MILLIS
         launch {
             animate(
@@ -49,12 +54,6 @@ fun Screen1Screen(
 
     Screen1Content(
         state = state,
-        onAction = { action ->
-            when (action) {
-                // Takes over from the glide to where the finger went down.
-                is Screen1Action.PlateClicked -> scope.launch { light.moveTo(action.center) }
-            }
-            viewModel.onAction(action)
-        },
+        onAction = viewModel::onAction,
     )
 }

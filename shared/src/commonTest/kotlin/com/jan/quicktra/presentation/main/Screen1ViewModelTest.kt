@@ -5,8 +5,8 @@ import com.jan.quicktra.presentation.MainDispatcherTest
 import com.jan.quicktra.presentation.main.screen1.Screen1Action
 import com.jan.quicktra.presentation.main.screen1.Screen1ViewModel
 import kotlin.test.Test
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -18,24 +18,27 @@ class Screen1ViewModelTest : MainDispatcherTest() {
 
     private val viewModel = Screen1ViewModel()
 
-    private fun click() = viewModel.onAction(Screen1Action.PlateClicked(Offset(0.5f, 0.5f)))
+    private val plate = Offset(0.5f, 0.2f)
+
+    private fun click(center: Offset = plate) =
+        viewModel.onAction(Screen1Action.PlateClicked(center))
 
     private fun TestScope.advance(millis: Long) {
         advanceTimeBy(millis)
         runCurrent()
     }
 
-    private val bright get() = viewModel.state.value.isLightBright
+    private val litPlate get() = viewModel.state.value.litPlate
 
     @Test
-    fun aClickBrightensTheLightForFiveSeconds() = runTest {
-        assertFalse(bright)
+    fun aClickLightsUpThePlateForFiveSeconds() = runTest {
+        assertNull(litPlate)
         click()
 
         advance(4_999)
-        assertTrue(bright)
+        assertEquals(plate, litPlate)
         advance(1)
-        assertFalse(bright)
+        assertNull(litPlate)
     }
 
     @Test
@@ -45,8 +48,20 @@ class Screen1ViewModelTest : MainDispatcherTest() {
         click()
 
         advance(4_999)
-        assertTrue(bright)
+        assertEquals(plate, litPlate)
         advance(1)
-        assertFalse(bright)
+        assertNull(litPlate)
+    }
+
+    @Test
+    fun aClickOnAnotherPlateMovesOnToThatOne() = runTest {
+        click(Offset(0.1f, 0.9f))
+        advance(4_000)
+        click()
+        assertEquals(plate, litPlate)
+
+        // The first click's time is over, the second one's isn't.
+        advance(4_000)
+        assertEquals(plate, litPlate)
     }
 }

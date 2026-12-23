@@ -1,8 +1,6 @@
 package com.jan.quicktra.presentation.main.screen1
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,8 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.Role
@@ -105,7 +101,7 @@ fun Screen1Content(
             Plate(Modifier.fillMaxWidth().height(72.dp), 20.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     EtchedIcon(EtchIcons.Bolt, 32.dp)
-                    EtchedText("Drag the light", 22.sp)
+                    EtchedText("Tap a plate", 22.sp)
                 }
             }
 
@@ -129,41 +125,11 @@ private fun ClickablePlate(
         modifier
             .onPlaced { placed.coordinates = it }
             .glassPlate(cornerRadius)
-            .clickableUnlessDragged {
+            .clickable(interactionSource = null, indication = null, role = Role.Button) {
                 placed.coordinates?.let { onClick(scene.centerOf(it)) }
             },
         contentAlignment = Alignment.Center,
     ) { content() }
-}
-
-/**
- * Like `clickable` with no indication, except that a finger that was dragged doesn't click, even if
- * it lifts where it went down. Dragging is how the light is moved around.
- */
-@Composable
-private fun Modifier.clickableUnlessDragged(onClick: () -> Unit): Modifier {
-    // Only read by the click, so it needs no snapshot state.
-    val gesture = remember { object { var dragged = false } }
-    return pointerInput(Unit) {
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            do {
-                val change = awaitPointerEvent(PointerEventPass.Initial)
-                    .changes.firstOrNull { it.id == down.id } ?: break
-                if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
-                    gesture.dragged = true
-                }
-            } while (change.pressed)
-            // The click happens between the initial and the final pass of the lifting finger.
-            awaitPointerEvent(PointerEventPass.Final)
-            gesture.dragged = false
-        }
-    }.clickable(
-        interactionSource = null,
-        indication = null,
-        role = Role.Button,
-        onClick = { if (!gesture.dragged) onClick() },
-    )
 }
 
 @Preview

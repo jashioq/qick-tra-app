@@ -35,7 +35,7 @@ object EtchLab {
     var visible by mutableStateOf(true)
 }
 
-/** PROTOTYPE. Presets and sliders for [EtchLab]. Sits outside the scene, so it doesn't move the light. */
+/** PROTOTYPE. Presets and sliders for [EtchLab]. */
 @Composable
 fun EtchLabPanel(modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }

@@ -35,7 +35,7 @@ There is no use-case layer by default: ViewModels call repositories directly (se
 | `Modifier.glassPlate(cornerRadius, style)` | Makes any component a raised plate of glass |
 | `LightState` | The light: position, color, brightness, radius, depth. The glass reads it |
 | `LightController(light)` | Controls the light: glide or jump to a position, set color and the rest |
-| `Modifier.moveLightWithFinger(controller)` | Glides the light to where you tap and follows a drag. `App()` uses this |
+| `OrbitingLightEffect(controller, orbit)` | Moves the light around along the edges, or to the controller's `target` and back. `App()` uses this |
 | `DriftingLightEffect(controller, drift)` | Random generator: drifts positions and colors. `App()` uses it for the color |
 
 ```kotlin
@@ -50,8 +50,8 @@ are in `GlassPlateStyle`.
 
 ### Controlling the light
 
-`LightController` only carries out what it is told. What tells it is a separate part: your finger, the
-random generator or your own code.
+`LightController` only carries out what it is told. What tells it is a separate part: the
+orbit, the random generator or your own code.
 
 ```kotlin
 val light = rememberLightState()
@@ -60,10 +60,14 @@ val controller = remember(light) { LightController(light) }
 controller.moveTo(Offset(0.2f, 0.8f)) // suspends, glides there, faster the further it is
 controller.jumpTo(Offset(0.5f, 0.5f)) // at once
 controller.color = Color.Red
+
+// With OrbitingLightEffect, which otherwise keeps the light going around:
+controller.target = Offset(0.2f, 0.8f) // glides there and stays
+controller.target = null // glides back to its path
 ```
 
-`App()` provides its controller as `LocalLightController`. Screen1 uses it to glide to a clicked
-plate.
+`App()` provides its controller as `LocalLightController`. Screen1 uses its `target` to keep the
+light on a clicked plate for 5 seconds.
 
 Screens can also set the properties of the `LightState` directly. Setting the position stops a glide:
 
@@ -75,8 +79,9 @@ LaunchedEffect(light) {
 }
 ```
 
-`DriftingLightEffect` jumps the light about 30 times a second, so don't use its position together
-with `moveLightWithFinger`. `LightDrift(area = null)` drifts only the color, `LightDrift(hues = null)`
+`OrbitingLightEffect` sets the position on every frame and `DriftingLightEffect` about 30 times a
+second, so use only one of them for the position, and no `moveTo` or `jumpTo` with it. `LightOrbit`
+sets the path: its distance from the edges, its corners and its speed. `LightDrift(area = null)` drifts only the color, `LightDrift(hues = null)`
 only the position.
 
 ### Limits
