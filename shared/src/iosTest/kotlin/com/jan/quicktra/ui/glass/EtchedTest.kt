@@ -10,6 +10,7 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -44,16 +45,32 @@ class EtchedTest {
         }
     }
 
-    @AfterTest
-    fun close() = scene.close()
-
-    /** The picture once every change has come through. */
-    private fun settled(): ByteArray {
-        repeat(3) { frame() }
-        return frame().pixels().bytes
+    private val layerScene = ImageComposeScene(300, 300, Density(3f)) {
+        GlassScene(light) {
+            Box(Modifier.size(100.dp).glassPlate().etched(40.dp, live = true)) {
+                // The layer hides from the etching that the text has changed.
+                BasicText(
+                    text = text,
+                    modifier = Modifier.graphicsLayer().size(60.dp),
+                    style = TextStyle(fontSize = 40.sp),
+                )
+            }
+        }
     }
 
-    private fun frame() = scene.render(time).also { time += 16_000_000L }
+    @AfterTest
+    fun close() {
+        scene.close()
+        layerScene.close()
+    }
+
+    /** The picture once every change has come through. */
+    private fun settled(scene: ImageComposeScene = this.scene): ByteArray {
+        repeat(3) { frame(scene) }
+        return frame(scene).pixels().bytes
+    }
+
+    private fun frame(scene: ImageComposeScene) = scene.render(time).also { time += 16_000_000L }
 
     @Test
     fun followsItsContent() {
@@ -64,6 +81,13 @@ class EtchedTest {
 
         text = "6"
         assertContentEquals(six, settled())
+    }
+
+    @Test
+    fun liveFollowsContentInALayerOfItsOwn() {
+        val six = settled(layerScene)
+        text = "9"
+        assertFalse(six.contentEquals(settled(layerScene)), "still shows the old text")
     }
 
     @Test

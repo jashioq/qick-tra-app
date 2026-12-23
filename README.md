@@ -37,8 +37,8 @@ There is no use-case layer by default: ViewModels call repositories directly (se
 | `GlassScene(light, frost)` | Shares the light and the frost. Draws nothing itself |
 | `FrostedBackground()` | The frosted sheet with the light behind it. Goes first on a screen |
 | `Modifier.glassPlate(cornerRadius, style)` | Makes any component a raised plate of glass |
-| `GlassButton(onClick, cornerRadius, style)` | A plate that can be clicked, with its content in the center |
-| `Modifier.etched(scale, style)` | Cuts any content into the glass instead of drawing it |
+| `GlassButton(onClick, enabled, cornerRadius, style)` | A plate that can be clicked, with its content in the center |
+| `Modifier.etched(scale, style, live)` | Cuts any content into the glass instead of drawing it. `live` is for text fields |
 | `EtchedText`, `EtchedIcon` | Text and icons that are etched |
 | `LightState` | The light: position, color, brightness, radius, depth and target |
 | `OrbitingLightEffect(light, orbit)` | Moves the light around along the edges, or to its target and back |
@@ -71,7 +71,7 @@ Row(Modifier.etched(scale = 24.dp)) { /* anything with a transparent background 
 
 Screens get the light from the scene. Set a `target` to take it somewhere. The effects in `App()`
 glide it there, brighten it, and bring it back once the target is null. Screen1 does this to keep
-the light on a clicked plate for 5 seconds:
+the light on the translate button for 5 seconds after a click:
 
 ```kotlin
 val light = LocalGlassScene.current.light

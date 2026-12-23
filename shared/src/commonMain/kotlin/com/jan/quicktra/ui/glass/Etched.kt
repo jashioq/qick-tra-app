@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Canvas
@@ -21,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import com.jan.quicktra.ui.glass.shader.ETCH_SHADER
 import com.jan.quicktra.ui.glass.shader.PlatformShader
 import kotlin.math.ceil
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * How something [etched] looks. Change the defaults here to restyle all of it. Everything but the
@@ -54,11 +57,17 @@ data class EtchStyle(
  *
  * @param scale how big the shape is, such as the font size. The softness is a share of it, and so is
  * how far the halo and the shadow reach.
+ * @param live draws the content again on every frame. Needed for content that changes inside a
+ * graphics layer of its own, such as a text field that scrolls: nothing outside the layer is told.
  */
-fun Modifier.etched(scale: Dp, style: EtchStyle = EtchStyle()): Modifier =
+fun Modifier.etched(
+    scale: Dp,
+    style: EtchStyle = EtchStyle(),
+    live: Boolean = false,
+): Modifier =
     // The layer keeps the two apart: the light redraws only what is outside it, the content only
     // what is inside.
-    this then EtchedElement(scale, style) then Modifier.graphicsLayer() then EtchMaskElement
+    this then EtchedElement(scale, style) then Modifier.graphicsLayer() then EtchMaskElement(live)
 
 private data class EtchedElement(
     val scale: Dp,
@@ -120,13 +129,30 @@ private class EtchedNode(
     }
 }
 
-private data object EtchMaskElement : ModifierNodeElement<EtchMaskNode>() {
-    override fun create() = EtchMaskNode()
-    override fun update(node: EtchMaskNode) = Unit
+private data class EtchMaskElement(val live: Boolean) : ModifierNodeElement<EtchMaskNode>() {
+    override fun create() = EtchMaskNode(live)
+
+    override fun update(node: EtchMaskNode) {
+        node.live = live
+        node.redrawWhileLive()
+    }
 }
 
 /** Draws the content into the mask of the [EtchedNode] around it instead of on the screen. */
-private class EtchMaskNode : Modifier.Node(), DrawModifierNode {
+private class EtchMaskNode(var live: Boolean) : Modifier.Node(), DrawModifierNode {
+
+    private var redrawing: Job? = null
+
+    override fun onAttach() = redrawWhileLive()
+
+    fun redrawWhileLive() {
+        redrawing?.cancel()
+        if (!live) return
+        redrawing = coroutineScope.launch {
+            while (true) withFrameNanos { invalidateDraw() }
+        }
+    }
+
     override fun ContentDrawScope.draw() {
         val etched = findNearestAncestor(EtchedNode::class) as? EtchedNode
         if (etched == null || !etched.hasShader) return drawContent()

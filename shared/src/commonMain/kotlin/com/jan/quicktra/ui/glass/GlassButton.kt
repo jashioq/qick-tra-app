@@ -18,11 +18,13 @@ import androidx.compose.ui.unit.Dp
  *
  * @param onClick gets the center of the button as a fraction of the scene, which is what
  * [LightState.target] takes.
+ * @param enabled false ignores clicks. It looks the same, so dim the [content] to show it.
  */
 @Composable
 fun GlassButton(
     onClick: (center: Offset) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     cornerRadius: Dp = Dp.Infinity,
     style: GlassPlateStyle = GlassPlateStyle(),
     content: @Composable BoxScope.() -> Unit,
@@ -34,7 +36,12 @@ fun GlassButton(
         modifier = modifier
             .onPlaced { placed.coordinates = it }
             .glassPlate(cornerRadius, style)
-            .clickable(interactionSource = null, indication = null, role = Role.Button) {
+            .clickable(
+                interactionSource = null,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+            ) {
                 placed.coordinates?.let { onClick(scene.centerOf(it)) }
             },
         contentAlignment = Alignment.Center,
