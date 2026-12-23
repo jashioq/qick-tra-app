@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jan.quicktra.ui.glass.shader.PLATE_SHADER
 import com.jan.quicktra.ui.glass.shader.PlatformShader
+import kotlin.math.ceil
 
 /** How a [glassPlate] looks. Change the defaults here to restyle all of them. */
 @Immutable
@@ -17,9 +18,13 @@ data class GlassPlateStyle(
     /** Width of the rounded edge. Wider looks more like a drop. Never more than the corner radius. */
     val edgeWidth: Dp = 24.dp,
     /** How far in from the outline the plate fades into the sheet. 0 gives a sharp outline. */
-    val edgeFade: Dp = 12.dp,
-    /** How strong the reflections on the edge are. 0 turns most of them off. */
-    val shine: Float = 1.5f,
+    val edgeFade: Dp = 0.dp,
+    /** How strong the reflections on the edge are. 0 turns them off. */
+    val shine: Float = 1f,
+    /** How dark the shadow is where the plate touches the sheet. 0 turns it off. */
+    val shadow: Float = 0.45f,
+    /** How far that shadow reaches around the plate. */
+    val shadowSize: Dp = 14.dp,
     /** How much brighter the face is than the sheet with no light on it. 0.1 is 10% brighter. */
     val minBrightening: Float = 1f,
     /** The same, with the light right behind it. */
@@ -30,7 +35,7 @@ data class GlassPlateStyle(
 
 /**
  * Makes the component a raised, smooth plate of glass that reflects the light of the [GlassScene].
- * It only draws behind the content: size, clicks and padding are up to the component.
+ * It only draws behind the content, and a shadow around it: size, clicks and padding are up to the component.
  *
  * It paints the sheet it lies on, not what is really under it, so a plate on top of another plate
  * hides that one.
@@ -60,6 +65,9 @@ private class GlassPlateNode(
     var style: GlassPlateStyle,
 ) : SceneDrawNode(PLATE_SHADER) {
 
+    // The shadow lies around the plate.
+    override fun DrawScope.bleed() = if (style.shadow > 0f) ceil(style.shadowSize.toPx()) else 0f
+
     override fun DrawScope.setUniforms(shader: PlatformShader, topLeft: Offset) {
         val radius = minOf(cornerRadius.toPx(), size.minDimension / 2f)
         // An edge wider than the corners would crease where two sides meet.
@@ -70,7 +78,10 @@ private class GlassPlateNode(
         shader.setUniform("cornerRadius", radius)
         shader.setUniform("edgeWidth", edgeWidth)
         shader.setUniform("edgeFade", style.edgeFade.toPx())
+        shader.setUniform("onePoint", density)
         shader.setUniform("shine", style.shine)
+        shader.setUniform("shadow", style.shadow)
+        shader.setUniform("shadowSize", style.shadowSize.toPx())
         shader.setUniform("minBrightening", style.minBrightening)
         shader.setUniform("maxBrightening", style.maxBrightening)
         shader.setUniform("minReflection", style.minReflection)
