@@ -1,7 +1,13 @@
 package com.jan.quicktra.di
 
+import androidx.room3.Room
+import com.jan.quicktra.data.database.AppDatabase
+import com.jan.quicktra.data.database.DATABASE_FILE_NAME
+import com.jan.quicktra.data.database.createDatabase
 import com.jan.quicktra.data.datastore.DATA_STORE_FILE_NAME
 import com.jan.quicktra.data.datastore.createDataStore
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.engine.darwin.Darwin
 import kotlinx.cinterop.ExperimentalForeignApi
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -11,6 +17,12 @@ import platform.Foundation.NSUserDomainMask
 
 actual val platformModule: Module = module {
     single { createDataStore { "${documentDirectoryPath()}/$DATA_STORE_FILE_NAME" } }
+    single {
+        createDatabase(
+            Room.databaseBuilder<AppDatabase>(name = "${documentDirectoryPath()}/$DATABASE_FILE_NAME"),
+        )
+    }
+    single<HttpClientEngine> { Darwin.create() }
 }
 
 @OptIn(ExperimentalForeignApi::class)

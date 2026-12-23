@@ -17,8 +17,12 @@ All paths are under `shared/src/commonMain/kotlin/com/jan/quicktra/`.
 | `presentation/<feature>/<screen>` | One screen |
 | `ui/glass` | Glass UI: the light, the frosted background, glass plates and etching |
 | `navigation` | Routes, nav config, `NavDisplay`s |
+| `domain/model` | App models |
 | `domain/repository` | Repository interfaces |
-| `data` | Repository implementations, DataStore |
+| `data/repository` | Repository implementations |
+| `data/network` | HTTP client, remote data source and its request and response types |
+| `data/database` | Room database, DAO and entities |
+| `data/datastore` | DataStore |
 | `di` | Koin modules and `initKoin` |
 
 There is no use-case layer by default: ViewModels call repositories directly (see [Data layer](#data-layer)).
@@ -208,18 +212,22 @@ For a sender that publishes often, publish once instead, or call `removeResult(k
 
 ## Dependency injection
 
-* `dataModule`: repositories. `platformModule` (expect/actual): the single DataStore instance.
+* `dataModule`: repositories and data sources. `platformModule` (expect/actual): the single DataStore
+  and database, and the HTTP engine.
 * `presentationModule`: `viewModelOf(::XViewModel)`, or
   `viewModel { params -> XViewModel(params.get()) }` for screens with arguments.
 
 ## Data layer
 
 ```
-ViewModel -> OnboardingRepository -+
-ViewModel -> SettingsRepository   -+-> one DataStore
+ViewModel -> OnboardingRepository  -+
+ViewModel -> SettingsRepository    -+-> one DataStore
+
+ViewModel -> TranslationRepository -+-> TranslationRemoteDataSource (HTTP)
+                                    +-> TranslationDao (Room)
 ```
 
-`SettingsRepository` is an example: only `OnboardingRepository` exists today.
+`SettingsRepository` is an example: it does not exist today.
 
 ### Repositories
 
@@ -231,6 +239,18 @@ ViewModel -> SettingsRepository   -+-> one DataStore
 * Safe to call from the main thread. Expose immutable app models, never `Preferences` or network
   types.
 * Add a separate data source class only when a repository gets a second source (network plus local).
+
+### Translations
+
+* `translate(text, targetLanguage)` calls the service, saves the response and returns it. If the call
+  or the save fails, the `Result` is a failure and nothing is saved.
+* `translations` is a `Flow` of everything saved, newest first. It reads only the database, so it works
+  offline and emits again after every `translate`.
+* The same text translated twice is saved twice.
+* The words of a translation are a JSON column, not a table. Move them to a table when something needs
+  to query words on their own.
+* When the entities change, raise the version in `AppDatabase` and add a migration. Room writes the
+  schema of each version to `shared/schemas`, which belongs in git.
 
 ### Reading from DataStore
 
@@ -268,7 +288,7 @@ use case never just forwards a call.
 
 ### What is persisted
 
-The onboarding flag is the only persisted value. Everything else lives in ViewModel state.
+The onboarding flag (DataStore) and the translations (Room). Everything else lives in ViewModel state.
 
 ## Adding a screen
 
