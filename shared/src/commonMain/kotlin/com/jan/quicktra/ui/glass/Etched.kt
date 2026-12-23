@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -31,25 +32,31 @@ import kotlin.math.ceil
 
 // PROTOTYPE: everything in this file is for trying out looks.
 
-/** How something [etched] looks. */
+/** How something [etched] looks. Everything but the softness goes from 0, off, to about 1. */
 @Immutable
 data class EtchStyle(
-    /** How soft and worn the shape is, as a share of its size. 0 is as sharp as it gets. */
-    val softness: Float = 0.04f,
-    /** How deep the cut looks. 0 is flat, as if only the surface was roughened. */
-    val depth: Float = 0.8f,
-    /** How rough and milky the floor of the cut is. 0 leaves it clear. */
+    /** How soft and worn the shape is, as a share of its size. */
+    val softness: Float = 0.028f,
+    /** How deep the cut looks. */
+    val depth: Float = 1f,
+    /** How milky the roughened glass is. */
     val frost: Float = 0.6f,
     /** How strongly the walls catch the light. */
-    val shine: Float = 0.35f,
-    /** How much of the light's color leaks out of the cut, like an edge-lit sign. */
-    val glow: Float = 0.05f,
+    val shine: Float = 0.6f,
+    /** How much light strays out of the cut into the glass around it. */
+    val glow: Float = 0.5f,
+    /** How white the scattered light is. 0 keeps the full color of the light. */
+    val pale: Float = 0.6f,
+    /** Uneven frosting, imperfect outlines and tiny glints. */
+    val texture: Float = 0.5f,
+    /** How thick the glass behind the cut is: sets how far its shadow falls. */
+    val thickness: Float = 0.5f,
 ) {
     companion object {
-        val Sandblasted = EtchStyle(0.035f, depth = 0.4f, frost = 0.9f, shine = 0.3f, glow = 0f)
+        val Sandblasted = EtchStyle(0.022f, 0.3f, 0.95f, 0.15f, 0.4f, 0.7f, 0.7f, 0.3f)
         val Engraved = EtchStyle()
-        val Carved = EtchStyle(0.045f, depth = 1.5f, frost = 0.35f, shine = 0.6f, glow = 0f)
-        val EdgeLit = EtchStyle(0.04f, depth = 0.6f, frost = 0.4f, shine = 0.4f, glow = 0.6f)
+        val Carved = EtchStyle(0.04f, 1.5f, 0.2f, 0.9f, 0.3f, 0.6f, 0.2f, 1f)
+        val EdgeLit = EtchStyle(0.03f, 0.6f, 0.5f, 0.7f, 1.2f, 0.25f, 0.4f, 0.4f)
     }
 }
 
@@ -62,7 +69,7 @@ data class EtchStyle(
  * @param scale how big the shape is, such as the font size. The softness is a share of it.
  */
 fun Modifier.etched(key: Any?, scale: Dp, style: EtchStyle = EtchStyle()): Modifier =
-    this then EtchedElement(key, scale, style)
+    drawWithContent { if (EtchLab.visible) drawContent() } then EtchedElement(key, scale, style)
 
 @Composable
 fun EtchedText(
@@ -77,7 +84,6 @@ fun EtchedText(
         text = text,
         modifier = modifier
             .etched(listOf(text, fontSize, weight), scale, style)
-            // Room for the soft outline, which reaches outside the letters.
             .padding(scale * 0.12f),
         color = Color.White,
         fontSize = fontSize,
@@ -124,8 +130,6 @@ private const val MASK_SCALE = 0.5f
 // Wear doesn't shrink with the shape, so small ones get softer than their share.
 private val SMALL_EXTRA = 12.dp
 
-private val PLATE_STYLE = GlassPlateStyle()
-
 private class EtchedNode(
     var key: Any?,
     var scale: Dp,
@@ -135,6 +139,9 @@ private class EtchedNode(
     private var maskSize = Size.Unspecified
 
     override val showsContent get() = false
+
+    // The halo and the shadow reach outside the shape.
+    override fun DrawScope.bleed() = scale.toPx() * 0.3f
 
     fun forgetMask() {
         maskSize = Size.Unspecified
@@ -165,8 +172,10 @@ private class EtchedNode(
         shader.setUniform("frost", style.frost)
         shader.setUniform("shine", style.shine)
         shader.setUniform("glow", style.glow)
-        // It can't see the plate it is on, so it goes by the defaults.
-        shader.setUniform("minBrightening", PLATE_STYLE.minBrightening)
-        shader.setUniform("maxBrightening", PLATE_STYLE.maxBrightening)
+        shader.setUniform("pale", style.pale)
+        shader.setUniform("texture", style.texture)
+        shader.setUniform("thickness", style.thickness)
+        shader.setUniform("onePoint", density)
+        shader.setUniform("shapeSize", scale.toPx())
     }
 }

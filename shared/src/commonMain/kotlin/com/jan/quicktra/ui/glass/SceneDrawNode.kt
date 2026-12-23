@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
@@ -33,6 +34,9 @@ internal abstract class SceneDrawNode(shaderSource: String) :
     /** False if the shader stands in for the content instead of going behind it. */
     protected open val showsContent: Boolean get() = true
 
+    /** How far outside the component the shader also draws, in pixels. */
+    protected open fun DrawScope.bleed(): Float = 0f
+
     /** Runs before each draw, for a shader that needs the content itself. */
     protected open fun ContentDrawScope.prepare(shader: PlatformShader) = Unit
 
@@ -50,7 +54,12 @@ internal abstract class SceneDrawNode(shaderSource: String) :
             shader.setSceneUniforms(scene, density = this)
             setUniforms(shader, topLeft)
             translate(-topLeft.x, -topLeft.y) {
-                drawRect(brush = shader.toBrush(), topLeft = topLeft, size = size)
+                val bleed = bleed()
+                drawRect(
+                    brush = shader.toBrush(),
+                    topLeft = topLeft - Offset(bleed, bleed),
+                    size = Size(size.width + 2 * bleed, size.height + 2 * bleed),
+                )
             }
         } else {
             drawWithoutShader(scene)
