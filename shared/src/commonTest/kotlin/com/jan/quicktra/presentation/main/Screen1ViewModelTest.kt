@@ -54,6 +54,15 @@ class Screen1ViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun knowsWhetherTheInputHasTheFocus() = runTest {
+        assertFalse(state.isInputFocused)
+        viewModel.onAction(Screen1Action.InputFocusChanged(true))
+        assertTrue(state.isInputFocused)
+        viewModel.onAction(Screen1Action.InputFocusChanged(false))
+        assertFalse(state.isInputFocused)
+    }
+
+    @Test
     fun clickWithoutTextIsIgnored() = runTest {
         click()
         runCurrent()

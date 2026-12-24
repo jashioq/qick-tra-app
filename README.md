@@ -43,9 +43,9 @@ There is no use-case layer by default: ViewModels call repositories directly (se
 | `Modifier.etched(scale, style, live)` | Cuts any content into the glass instead of drawing it. `live` is for text fields |
 | `EtchedText`, `EtchedIcon` | Text and icons that are etched |
 | `LightState` | The light: position, color, brightness, radius, depth, target and whether it is loading |
-| `OrbitingLightEffect(light, orbit)` | Moves the light around along the edges, to its target and back, or in a circle while loading |
-| `SpotlightEffect(light, spotlight)` | Brightens the light while it has a target or is loading |
-| `DriftingColorEffect(light, drift)` | Drifts the light through random colors, faster while loading |
+| `OrbitingLightEffect(light, orbit)` | Moves the light around along the edges, to its target and back, or to the center while loading |
+| `FlashingLightEffect(light, normalColor, flashes)` | Gives the light its normal color, and flashes it in bright ones while it is loading |
+| `rememberDaylightColor(daylight)` | A color for the time of day: blue at 10:00, white at 16:00, amber at 22:00, white at 4:00 |
 
 ```kotlin
 Box(Modifier.fillMaxSize()) {
@@ -74,10 +74,14 @@ Row(Modifier.etched(scale = 24.dp)) { /* anything with a transparent background 
 
 Screens get the light from the scene, and the effects in `App()` act on two of its properties:
 
-* `isLoading` shows that something is being waited for: the light speeds up in a circle around the
-  center, gets brighter and changes color faster. Screen1 sets it while a translation is being made.
-* `target` takes the light somewhere and keeps it there, brighter, until it is null again. It is a
-  fraction of the scene, such as `Offset(0.2f, 0.8f)`. No screen uses it at the moment.
+* `isLoading` shows that something is being waited for: the light goes to the center of the
+  screen and flashes in five bright colors. Screen1 sets it while a translation is being made.
+* `target` takes the light somewhere and keeps it there until it is null again. It is a
+  fraction of the scene, such as `Offset(0.2f, 0.8f)`. Screen1 sets it to the top center while the
+  keyboard is open.
+
+The path around the edges waits while the light is elsewhere. After a target, it starts again from its
+top center.
 
 ```kotlin
 val light = LocalGlassScene.current.light
@@ -89,9 +93,9 @@ DisposableEffect(state.isTranslating, light) {
 ```
 
 All other properties can be set at any time too, except where an effect in `App()` already does:
-`OrbitingLightEffect` sets the position on every frame, `DriftingColorEffect` sets the color, and
-`SpotlightEffect` sets the brightness and radius when the target or the loading starts or ends. `LightOrbit`,
-`ColorDrift` and `Spotlight` hold their settings.
+`OrbitingLightEffect` sets the position on every frame, and `FlashingLightEffect` sets the color, and
+while loading the brightness and radius too. `LightOrbit`, `LightFlashes` and `Daylight` hold their
+settings. Don't flash more than three times a second: it can trigger seizures.
 
 ### Revealing a translation
 

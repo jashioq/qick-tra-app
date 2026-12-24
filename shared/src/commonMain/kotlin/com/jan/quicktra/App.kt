@@ -14,10 +14,10 @@ import com.jan.quicktra.navigation.MainNavigation
 import com.jan.quicktra.navigation.OnboardingNavigation
 import com.jan.quicktra.presentation.root.RootState
 import com.jan.quicktra.presentation.root.RootViewModel
-import com.jan.quicktra.ui.glass.DriftingColorEffect
+import com.jan.quicktra.ui.glass.FlashingLightEffect
 import com.jan.quicktra.ui.glass.GlassScene
 import com.jan.quicktra.ui.glass.OrbitingLightEffect
-import com.jan.quicktra.ui.glass.SpotlightEffect
+import com.jan.quicktra.ui.glass.rememberDaylightColor
 import com.jan.quicktra.ui.glass.rememberLightState
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -35,11 +35,11 @@ fun App(
                     RootState.Loading -> Box(Modifier.fillMaxSize())
                     RootState.Onboarding -> OnboardingNavigation()
                     RootState.Main -> {
-                        val light = rememberLightState()
-                        DriftingColorEffect(light)
+                        val daylight = rememberDaylightColor()
+                        val light = rememberLightState(color = daylight)
+                        FlashingLightEffect(light, normalColor = daylight)
                         GlassScene(light) {
                             OrbitingLightEffect(light)
-                            SpotlightEffect(light)
                             MainNavigation()
                         }
                     }

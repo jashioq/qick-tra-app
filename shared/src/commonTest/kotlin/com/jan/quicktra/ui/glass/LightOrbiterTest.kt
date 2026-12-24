@@ -70,6 +70,37 @@ class LightOrbiterTest {
     }
 
     @Test
+    fun startsAtTheTopCenterAfterATarget() {
+        run(7f)
+        light.target = Offset(0.5f, 0f)
+        run(5f)
+        assertTrue((pixels() - Offset(200f, 0f)).getDistance() < 0.1f)
+
+        light.target = null
+        run(3f)
+        val top = path.width / 2 - 40f
+        val round = 2 * (path.width + path.height - 4 * 40f) + 2 * PI.toFloat() * 40f
+        val gone = round / orbit.secondsPerRound * 3f - top
+        val expected = path.topRight + Offset(0f, gone - PI.toFloat() * 20f + 40f)
+        // Give or take a frame.
+        assertTrue((pixels() - expected).getDistance() < 2f, "${pixels()}, not $expected")
+    }
+
+    @Test
+    fun loadingLeavesThePathWhereItWas() {
+        light.target = Offset(0.5f, 0f)
+        run(5f)
+        light.target = null
+        light.isLoading = true
+        run(4f)
+        light.isLoading = false
+        val back = run(2f)
+
+        // On its way back it can only be above the center if the path waited at the top.
+        assertTrue(back.last().y < 100f, "${back.last()}")
+    }
+
+    @Test
     fun neverSnapsNotEvenWhenTheTargetChangesOnTheWay() {
         val points = run(3f).toMutableList()
         listOf(Offset(0.5f, 0.9f), Offset(0.2f, 0.1f), null, Offset(0.9f, 0.5f), null).forEach {
@@ -86,20 +117,15 @@ class LightOrbiterTest {
     }
 
     @Test
-    fun loadingSpeedsUpInACircleAroundTheCenter() {
+    fun staysInTheCenterWhileLoading() {
         run(5f)
+        // Goes before a target.
+        light.target = Offset(0.5f, 0f)
         light.isLoading = true
-        val speeds = run(6f).zipWithNext { a, b -> (b - a).getDistance() }
-        val circle = run(2 * orbit.loadingSecondsPerRound)
+        run(4f)
+        assertTrue(run(2f).all { (it - Offset(200f, 400f)).getDistance() < 0.1f })
 
-        // As wide as the scene.
-        assertTrue(circle.all { abs((it - Offset(200f, 400f)).getDistance() - 200f) < 0.1f })
-        assertEquals(0f, circle.minOf { it.x }, 1f)
-        assertEquals(400f, circle.maxOf { it.x }, 1f)
-        val fullSpeed = 2f * PI.toFloat() * 200f / orbit.loadingSecondsPerRound * FRAME
-        assertEquals(fullSpeed, speeds.last(), 0.1f)
-        assertTrue(speeds.first() < fullSpeed / 4f, "starts at ${speeds.first()}")
-
+        light.target = null
         light.isLoading = false
         run(4f)
         assertTrue(offPath(pixels()) < 0.1f)

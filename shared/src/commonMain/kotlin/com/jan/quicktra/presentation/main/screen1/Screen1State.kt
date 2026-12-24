@@ -4,6 +4,7 @@ import com.jan.quicktra.domain.model.Translation
 
 data class Screen1State(
     val text: String = "",
+    val isInputFocused: Boolean = false,
     val isTranslating: Boolean = false,
     val error: Screen1Error? = null,
     /** Everything saved, newest first. Stays as it is while translating. */

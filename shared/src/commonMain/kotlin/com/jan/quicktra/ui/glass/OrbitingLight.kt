@@ -8,7 +8,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.center
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -17,12 +16,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.PI
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
 
 private const val MAX_STEP_SECONDS = 0.1f
+private val CENTER = Offset(0.5f, 0.5f)
 
 /** The path [OrbitingLightEffect] moves the light on: around the scene, along its edges. */
 @Immutable
@@ -41,18 +40,13 @@ data class LightOrbit(
      * to how far it still has to go. At 4 it needs a bit over a second, at 8 half of that.
      */
     val eagerness: Float = 4f,
-    /** Diameter of the circle it runs in while [LightState.isLoading], as a share of the width. */
-    val loadingWidth: Float = 1f,
-    /** Seconds for one round of that circle at full speed. */
-    val loadingSecondsPerRound: Float = 1.8f,
-    /** How quickly it gets to full speed. At 5 it is almost there after 0.6 seconds. */
-    val loadingSpeedUp: Float = 5f,
 )
 
 /**
  * Keeps the [light] going around the [GlassScene] this is in while the screen is visible. When it
  * gets a [LightState.target], it glides there and stays. Once that is null again, it glides back to
- * the path, which has moved on meanwhile. While [LightState.isLoading], it runs in a circle instead.
+ * the path and always starts at its top center. While [LightState.isLoading], it stays in the center
+ * of the scene instead, and then goes on along the path where it left it.
  *
  * It sets the position on every frame, so nothing else can.
  */
@@ -78,8 +72,8 @@ fun OrbitingLightEffect(light: LightState, orbit: LightOrbit = LightOrbit()) {
 }
 
 /**
- * The light follows the path, a target or the loading circle. What eases is only how far it is from that, so it
- * stays exactly on the path, corners included, once it is there.
+ * The light follows the path or a target. What eases is only how far it is from that, so it stays
+ * exactly on the path, corners included, once it is there.
  */
 internal class LightOrbiter(
     private val light: LightState,
@@ -91,11 +85,6 @@ internal class LightOrbiter(
     private var followed: Offset? = null
     private var followedVelocity = Offset.Zero
     private var target: Offset? = null
-    private var isLoading = false
-
-    // On the loading circle, in radians, and rounds per second.
-    private var angle = 0f
-    private var loadingSpeed = 0f
 
     // The light as seen from there.
     private var distance = Offset.Zero
@@ -107,31 +96,15 @@ internal class LightOrbiter(
         val path = Rect(Offset.Zero, scene)
             .deflate((orbit.inset * scene.width).coerceAtMost(scene.minDimension / 2f))
         val radius = with(density) { orbit.cornerRadius.toPx() }
+        val newTarget = if (light.isLoading) CENTER else light.target
+        // The path waits for the light: it moves on only while the light is on it.
+        if (light.target != null) round = topCenterOfRoundedRect(path, radius)
         val start = pointOnRoundedRect(path, radius, round)
-        round = (round + seconds / orbit.secondsPerRound) % 1f
+        if (newTarget == null) round = (round + seconds / orbit.secondsPerRound) % 1f
         val end = pointOnRoundedRect(path, radius, round)
 
-        val newTarget = light.target
-        val startsLoading = light.isLoading && !isLoading
-        val changed = newTarget != target || light.isLoading != isLoading
-        val before: Offset
-        val after: Offset
-        if (light.isLoading) {
-            if (startsLoading) {
-                // From the nearest point of the circle, at rest.
-                val fromCenter = light.position * scene - scene.center
-                angle = atan2(fromCenter.y, fromCenter.x)
-                loadingSpeed = 0f
-            }
-            before = pointOnCircle(scene)
-            val fullSpeed = 1f / orbit.loadingSecondsPerRound
-            loadingSpeed = approach(loadingSpeed, fullSpeed, orbit.loadingSpeedUp, seconds)
-            angle = (angle + 2f * PI.toFloat() * loadingSpeed * seconds) % (2f * PI.toFloat())
-            after = pointOnCircle(scene)
-        } else {
-            before = newTarget?.times(scene) ?: start
-            after = newTarget?.times(scene) ?: end
-        }
+        val before = newTarget?.times(scene) ?: start
+        val after = newTarget?.times(scene) ?: end
         val pace = (after - before) / seconds
 
         // Something else to follow: where the light is and how fast it goes stays the same.
@@ -139,12 +112,11 @@ internal class LightOrbiter(
         if (old == null) {
             distance = light.position * scene - before
             velocity = -pace
-        } else if (changed) {
+        } else if (newTarget != target) {
             distance += old - before
             velocity += followedVelocity - pace
         }
         target = newTarget
-        isLoading = light.isLoading
 
         // A spring without bounce, solved exactly, so that the frame rate makes no difference.
         val push = velocity + distance * orbit.eagerness
@@ -157,9 +129,6 @@ internal class LightOrbiter(
         val position = after + distance
         light.position = Offset(position.x / scene.width, position.y / scene.height)
     }
-
-    private fun pointOnCircle(scene: Size): Offset =
-        scene.center + Offset(cos(angle), sin(angle)) * (scene.width * orbit.loadingWidth / 2f)
 }
 
 /** Takes [value] closer to [goal], slower the closer it is. Doesn't depend on the frame rate. */
@@ -198,4 +167,12 @@ internal fun pointOnRoundedRect(rect: Rect, cornerRadius: Float, share: Float): 
     }
     // Only float rounding gets here: all the way around.
     return point
+}
+
+/** The share at which [pointOnRoundedRect] is in the middle of the top side. */
+internal fun topCenterOfRoundedRect(rect: Rect, cornerRadius: Float): Float {
+    val radius = cornerRadius.coerceAtMost(rect.minDimension / 2f)
+    val width = rect.width - 2 * radius
+    val height = rect.height - 2 * radius
+    return width / 2 / (2 * (width + height + PI.toFloat() * radius))
 }

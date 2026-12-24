@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 private val DEFAULT_POSITION = Offset(0.5f, 0.5f)
-private val DEFAULT_COLOR = Color.hsv(hue = 250f, saturation = 0.75f, value = 1f)
+private val DEFAULT_COLOR = Color.hsv(hue = 220f, saturation = 0.08f, value = 0.8f)
 private val DEFAULT_RADIUS = 500.dp
 private val DEFAULT_DEPTH = 100.dp
 
@@ -46,15 +46,13 @@ class LightState(
 
     /**
      * Where the light should go and stay, as a fraction of the scene. Null lets it go back to its
-     * path. [OrbitingLightEffect] takes it there and [SpotlightEffect] brightens it. Without them
-     * it does nothing.
+     * path. [OrbitingLightEffect] takes it there. Without that it does nothing.
      */
     var target: Offset? by mutableStateOf(null)
 
     /**
-     * True while the user waits for something. [OrbitingLightEffect] then speeds the light up in a
-     * circle around the center of the scene, [SpotlightEffect] brightens it and
-     * [DriftingColorEffect] changes its color faster. It goes before a [target].
+     * True while the user waits for something. [OrbitingLightEffect] then keeps the light in
+     * the center of the scene, and [FlashingLightEffect] flashes it in bright colors. It goes before a [target].
      */
     var isLoading by mutableStateOf(false)
 }

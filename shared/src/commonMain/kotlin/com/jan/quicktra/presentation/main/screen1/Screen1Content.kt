@@ -3,6 +3,7 @@ package com.jan.quicktra.presentation.main.screen1
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -35,17 +37,21 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -108,7 +114,13 @@ fun Screen1Content(
         }
     }
 
-    Box(modifier.fillMaxSize()) {
+    val focusManager = LocalFocusManager.current
+    Box(
+        modifier
+            .fillMaxSize()
+            // Closes the keyboard. Whatever handles a tap itself keeps it from getting here.
+            .pointerInput(focusManager) { detectTapGestures { focusManager.clearFocus() } },
+    ) {
         FrostedBackground()
         BarAndTranslations(state, animation, listState, onAction)
     }
@@ -200,13 +212,16 @@ private fun TranslateBar(
         modifier = Modifier
             .fillMaxWidth()
             .height(BAR_HEIGHT)
-            .meltingPlates(gap = PLATE_GAP, melt = { animation.melt }),
+            .meltingPlates(gap = PLATE_GAP, melt = { animation.melt })
+            // A tap on the bar that hits nothing in it leaves the keyboard open.
+            .pointerInput(Unit) { detectTapGestures {} },
         contentAlignment = Alignment.Center,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(PLATE_GAP)) {
             PhraseInput(
                 text = state.text,
                 onTextChange = { onAction(Screen1Action.TextChanged(it)) },
+                onFocusChange = { onAction(Screen1Action.InputFocusChanged(it)) },
                 enabled = !state.isBusy,
                 contentAlpha = contentAlpha,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -327,20 +342,27 @@ private fun typed(text: String, progress: Float): AnnotatedString {
 private fun PhraseInput(
     text: String,
     onTextChange: (String) -> Unit,
+    onFocusChange: (Boolean) -> Unit,
     enabled: Boolean,
     contentAlpha: () -> Float,
     modifier: Modifier = Modifier,
 ) {
     val fontSize = 20.sp
+    val focusManager = LocalFocusManager.current
     BasicTextField(
         value = text,
         onValueChange = onTextChange,
-        modifier = modifier,
+        modifier = modifier.onFocusChanged { onFocusChange(it.isFocused) },
         enabled = enabled,
         // Etching only uses the alpha. The color is seen where there are no shaders.
         textStyle = TextStyle(color = Color.White, fontSize = fontSize, fontWeight = FontWeight.Bold),
         // Autocorrect turns transliterated words into English ones.
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+        keyboardOptions = KeyboardOptions(
+            autoCorrectEnabled = false,
+            imeAction = ImeAction.Done,
+        ),
+        // On its own, it would close the keyboard and leave the focus here.
+        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         singleLine = true,
         cursorBrush = SolidColor(Color.White),
         decorationBox = { field ->
