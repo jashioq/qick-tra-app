@@ -40,8 +40,10 @@ internal abstract class SceneDrawNode(shaderSource: String) :
     /** How far outside the component the shader also draws, in pixels. */
     protected open fun DrawScope.bleed(): Float = 0f
 
-    /** Runs before each draw, for a shader that needs the content itself. */
-    protected open fun ContentDrawScope.prepare(shader: PlatformShader) = Unit
+    /**
+     * Runs before each draw, for a shader that needs the content itself. False if it can't draw yet.
+     */
+    protected open fun ContentDrawScope.prepare(shader: PlatformShader): Boolean = true
 
     /** Drawn instead if there is no shader, see [hasShader]. */
     protected open fun DrawScope.drawWithoutShader(scene: GlassSceneState) = Unit
@@ -53,7 +55,7 @@ internal abstract class SceneDrawNode(shaderSource: String) :
     override fun ContentDrawScope.draw() {
         val scene = currentValueOf(LocalGlassScene)
         if (shader != null) {
-            prepare(shader)
+            if (!prepare(shader)) return
             shader.setSceneUniforms(scene, density = this)
             setUniforms(shader, topLeft)
             translate(-topLeft.x, -topLeft.y) {

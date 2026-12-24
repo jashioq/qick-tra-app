@@ -7,7 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,6 +43,22 @@ class GlassSceneState internal constructor(light: LightState, frost: Frost) {
         internal set
     var frost by mutableStateOf(frost)
         internal set
+
+    internal var isTouched by mutableStateOf(false)
+
+    /** How many touches have just ended. What they set off has yet to start. */
+    internal var recentTouches by mutableIntStateOf(0)
+
+    /** Then every frame counts: what a touch sets off has to follow it at once. */
+    internal val isResponding by derivedStateOf { isTouched || recentTouches > 0 }
+
+    /** How many things ask for a high frame rate, see [LivelyEffect]. */
+    internal var liveliness by mutableIntStateOf(0)
+
+    /** False while nothing happens but the light going around. Then fewer frames are enough. */
+    internal val isLively by derivedStateOf {
+        isResponding || liveliness > 0 || this.light.isLoading || this.light.isGliding
+    }
 
     internal var size by mutableStateOf(Size.Zero)
         private set
@@ -84,6 +102,9 @@ fun GlassScene(
     scene.frost = frost
 
     CompositionLocalProvider(LocalGlassScene provides scene) {
-        Box(modifier = modifier.fillMaxSize().onPlaced(scene::onPlaced), content = content)
+        Box(
+            modifier = modifier.fillMaxSize().sceneFrameRate(scene).onPlaced(scene::onPlaced),
+            content = content,
+        )
     }
 }

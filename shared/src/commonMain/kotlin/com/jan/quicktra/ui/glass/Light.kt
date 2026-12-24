@@ -61,6 +61,9 @@ class LightState(
      * the center of the scene, and [FlashingLightEffect] flashes it in bright colors. It goes before a [target].
      */
     var isLoading by mutableStateOf(false)
+
+    /** True while it is on its way to somewhere, so faster than usual. */
+    internal var isGliding by mutableStateOf(false)
 }
 
 /** Remembers a light that starts with these values. Change it through the returned state. */

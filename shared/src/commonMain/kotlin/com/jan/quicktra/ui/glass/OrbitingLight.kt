@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -19,9 +20,16 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
+import kotlinx.coroutines.flow.first
 
 private const val MAX_STEP_SECONDS = 0.1f
 private val CENTER = Offset(0.5f, 0.5f)
+
+// Closer than this, and slower than this per second, the light has arrived. In pixels.
+private const val ARRIVED = 0.25f
+
+// Further away than this it is gliding. Less is only a hand that doesn't hold still.
+private val GLIDE_DISTANCE = 16.dp
 
 /** The path [OrbitingLightEffect] moves the light on: around the scene, along its edges. */
 @Immutable
@@ -48,7 +56,8 @@ data class LightOrbit(
  * the path and always starts at its top center. While [LightState.isLoading], it stays in the center
  * of the scene instead, and then goes on along the path where it left it.
  *
- * It sets the position on every frame, so nothing else can.
+ * It sets the position all the time, so nothing else can. Only once the light has come to rest at a
+ * target, it stops until there is somewhere else to go: every frame draws the whole screen.
  */
 @Composable
 fun OrbitingLightEffect(light: LightState, orbit: LightOrbit = LightOrbit()) {
@@ -59,17 +68,28 @@ fun OrbitingLightEffect(light: LightState, orbit: LightOrbit = LightOrbit()) {
 
     LaunchedEffect(orbiter, scene, density, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            forEachFrame { seconds -> orbiter.advance(seconds, scene.size, density) }
+            while (true) {
+                forEachFrame { seconds ->
+                    orbiter.advance(seconds, scene.size, density)
+                    !orbiter.isResting
+                }
+                val size = scene.size
+                snapshotFlow { orbiter.goal != orbiter.target || scene.size != size }.first { it }
+            }
         }
     }
 }
 
-/** Calls [onFrame] on every frame, with the time since the one before. After a pause that is short. */
-internal suspend fun forEachFrame(onFrame: (seconds: Float) -> Unit): Nothing {
+/**
+ * Calls [onFrame] on every frame until it returns false, with the time since the one before. After a
+ * pause that is short.
+ */
+internal suspend fun forEachFrame(onFrame: (seconds: Float) -> Boolean) {
     var last = withFrameNanos { it }
-    while (true) {
+    var goesOn = true
+    while (goesOn) {
         withFrameNanos { now ->
-            onFrame(((now - last) / 1_000_000_000f).coerceAtMost(MAX_STEP_SECONDS))
+            goesOn = onFrame(((now - last) / 1_000_000_000f).coerceAtMost(MAX_STEP_SECONDS))
             last = now
         }
     }
@@ -88,11 +108,21 @@ internal class LightOrbiter(
     // What the light follows, in pixels. Null before the first step.
     private var followed: Offset? = null
     private var followedVelocity = Offset.Zero
-    private var target: Offset? = null
+
+    /** The [goal] at the last step. */
+    var target: Offset? = null
+        private set
 
     // The light as seen from there.
     private var distance = Offset.Zero
     private var velocity = Offset.Zero
+
+    /** Where the light should be right now, as a fraction of the scene. Null on the path. */
+    val goal: Offset? get() = if (light.isLoading) CENTER else light.target?.plus(light.nudge)
+
+    /** True while more steps would change nothing, until there is another [goal]. */
+    var isResting = false
+        private set
 
     fun advance(seconds: Float, scene: Size, density: Density) {
         if (seconds <= 0f || scene.isEmpty()) return
@@ -100,7 +130,7 @@ internal class LightOrbiter(
         val path = Rect(Offset.Zero, scene)
             .deflate((orbit.inset * scene.width).coerceAtMost(scene.minDimension / 2f))
         val radius = with(density) { orbit.cornerRadius.toPx() }
-        val newTarget = if (light.isLoading) CENTER else light.target?.plus(light.nudge)
+        val newTarget = goal
         // The path waits for the light: it moves on only while the light is on it.
         if (light.target != null) round = topCenterOfRoundedRect(path, radius)
         val start = pointOnRoundedRect(path, radius, round)
@@ -127,6 +157,14 @@ internal class LightOrbiter(
         val fade = exp(-orbit.eagerness * seconds)
         distance = (distance + push * seconds) * fade
         velocity = (velocity - push * (orbit.eagerness * seconds)) * fade
+
+        isResting = newTarget != null &&
+            distance.getDistance() < ARRIVED && velocity.getDistance() < ARRIVED
+        if (isResting) {
+            distance = Offset.Zero
+            velocity = Offset.Zero
+        }
+        light.isGliding = distance.getDistance() > with(density) { GLIDE_DISTANCE.toPx() }
 
         followed = after
         followedVelocity = pace

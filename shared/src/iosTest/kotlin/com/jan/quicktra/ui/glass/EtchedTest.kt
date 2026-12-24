@@ -3,6 +3,8 @@ package com.jan.quicktra.ui.glass
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -27,11 +29,12 @@ class EtchedTest {
     private val light = LightState(position = Offset(0.4f, 0.4f))
     private var text by mutableStateOf("6")
     private var style by mutableStateOf(EtchStyle())
+    private var atOnce by mutableStateOf(true)
     private var contentDraws = 0
     private var time = 0L
 
     private val scene = ImageComposeScene(300, 300, Density(3f)) {
-        GlassScene(light) {
+        AtOnce {
             Box(Modifier.size(100.dp).glassPlate()) {
                 BasicText(
                     text = text,
@@ -47,8 +50,8 @@ class EtchedTest {
     }
 
     private val layerScene = ImageComposeScene(300, 300, Density(3f)) {
-        GlassScene(light) {
-            Box(Modifier.size(100.dp).glassPlate().etched(40.dp, live = true)) {
+        AtOnce {
+            Box(Modifier.size(100.dp).glassPlate().etched(40.dp, contentKey = text)) {
                 // The layer hides from the etching that the text has changed.
                 BasicText(
                     text = text,
@@ -56,6 +59,13 @@ class EtchedTest {
                     style = TextStyle(fontSize = 40.sp),
                 )
             }
+        }
+    }
+
+    @Composable
+    private fun AtOnce(content: @Composable () -> Unit) {
+        CompositionLocalProvider(LocalEtchesAtOnce provides atOnce) {
+            GlassScene(light) { content() }
         }
     }
 
@@ -85,7 +95,7 @@ class EtchedTest {
     }
 
     @Test
-    fun liveFollowsContentInALayerOfItsOwn() {
+    fun aNewKeyTellsOfContentInALayerOfItsOwn() {
         val six = settled(layerScene)
         text = "9"
         assertFalse(six.contentEquals(settled(layerScene)), "still shows the old text")
@@ -119,5 +129,21 @@ class EtchedTest {
         style = EtchStyle(emission = 1f)
 
         assertTrue(brightest() > dark + 100, "from $dark to ${brightest()}")
+    }
+
+    @Test
+    fun looksTheSameWhenBlurredInTheBackground() {
+        val expected = settled()
+
+        atOnce = false
+        text = "9"
+        settled()
+        text = "6"
+
+        val isSame = (1..200).any {
+            platform.posix.usleep(10_000u)
+            settled().contentEquals(expected)
+        }
+        assertTrue(isSame, "never got to the last text")
     }
 }

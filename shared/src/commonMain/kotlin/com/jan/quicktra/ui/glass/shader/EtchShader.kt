@@ -1,15 +1,26 @@
 package com.jan.quicktra.ui.glass.shader
 
 /**
- * A shape etched into the glass, given as the alpha of `mask`.
+ * A shape etched into the glass.
+ *
+ * It comes as the alpha of four images, blurred by different amounts beforehand, see [EtchBlurs].
+ * Blurring it here instead would take some 90 samples for every pixel of every frame, although the
+ * shape hardly ever changes. Only the light does.
  *
  * It is laid over the plate as real frosting is: the roughened glass holds back part of the light
  * coming through and scatters its own share, which is paler than the light itself. So it needs to
  * know nothing about the plate, except for about how bright it is: PLATE_FACE.
  */
 internal const val ETCH_SHADER = SCENE_SOURCE + """
-uniform shader mask;
+uniform shader hollowMap;
+uniform shader haloMap;
+uniform shader shadowMap;
+uniform shader auraMap;
 uniform float maskScale;
+// How far the images reach outside the component, in their own pixels.
+uniform float mapMargin;
+// Size of all but hollowMap compared with that one.
+uniform float wideScale;
 uniform float2 origin;
 uniform float onePoint;
 uniform float shapeSize;
@@ -27,25 +38,31 @@ uniform float emission;
 // GlassPlateStyle. The etching does not notice when a single plate has another one.
 const float PLATE_FACE = 2.1;
 
-float cut(float2 point) {
-    return mask.eval((point - origin) * maskScale).a;
-}
-
-// Evenly spread points of a disk with radius 1.
-float2 spiral(float index, float count, float turn) {
-    float angle = 2.3999632 * index + turn;
-    return float2(cos(angle), sin(angle)) * sqrt((index + 0.5) / count);
+// Where a point is in hollowMap.
+float2 onMap(float2 point) {
+    return (point - origin) * maskScale + mapMargin;
 }
 
 half4 main(float2 coord) {
+    // --- Blurs ---
+    float2 across = light - coord;
+    // Length 0 with the light right behind, near 1 with the light far to one side.
+    across /= sqrt(dot(across, across) + lightDepth * lightDepth);
+    float halo = haloMap.eval(wideScale * onMap(coord)).a;
+    // The far side of the glass is seen past the cut, pushed away from the light.
+    float shadow = shadowMap.eval(wideScale * onMap(coord + across * thickness * shapeSize * 0.13)).a;
+    // What it gives off itself reaches further.
+    float aura = emission > 0.0 ? auraMap.eval(wideScale * onMap(coord)).a : 0.0;
+    // Most of the area is empty. The halo reaches further than the shape, so it covers that too.
+    if (halo + shadow + aura <= 0.002) {
+        return half4(0.0);
+    }
+
     // Texture belongs to the glass, so it is measured from the component and moves along with it.
     float2 spot = (coord - origin) / onePoint;
 
     // --- Light ---
-    float2 toLight = light - coord;
-    float away = length(toLight) / lightRadius;
-    // Length 0 with the light right behind, near 1 with the light far to one side.
-    float2 across = toLight / sqrt(dot(toLight, toLight) + lightDepth * lightDepth);
+    float away = length(light - coord) / lightRadius;
     float3 through = sheet(coord);
     // How bright the plate is here.
     float level = max(through.r, max(through.g, through.b)) * PLATE_FACE;
@@ -58,52 +75,17 @@ half4 main(float2 coord) {
         + 0.6 * float2(noise(spot / 0.7 + 11.0), noise(spot / 0.7 + 71.0));
     float2 point = coord + wobble * texture * min(softness * 0.4, onePoint * 0.6);
 
-    // A Gaussian blur. It gives how deep the hollow is, 0 to 1, and which way it gets deeper.
-    float hollow = 0.0;
-    float2 slope = float2(0.0);
-    float total = 0.0;
-    for (int i = 0; i < 32; i++) {
-        float2 offset = spiral(float(i), 32.0, 0.0) * 2.3;
-        float weight = exp(-0.5 * dot(offset, offset));
-        float there = cut(point + offset * softness) * weight;
-        hollow += there;
-        slope += offset * there;
-        total += weight;
-    }
-    hollow /= total;
+    // How deep the hollow is, 0 to 1, and which way it gets deeper.
+    float hollow = hollowMap.eval(onMap(point)).a;
+    float reach = softness * 0.5;
+    float2 slope = float2(
+        hollowMap.eval(onMap(point + float2(reach, 0.0))).a - hollowMap.eval(onMap(point - float2(reach, 0.0))).a,
+        hollowMap.eval(onMap(point + float2(0.0, reach))).a - hollowMap.eval(onMap(point - float2(0.0, reach))).a
+    );
     // About 1 halfway down a straight wall, 0 on the floor and outside.
-    slope *= 2.5 / total;
+    slope *= 2.0;
     float wall = min(length(slope), 1.0);
     float body = smoothstep(0.05, 0.8, hollow);
-
-    // Two wide, faint blurs. Turning the samples differently for each pixel makes grain of what
-    // would otherwise be visible copies of the shape.
-    float turn = random(coord) * 6.2831853;
-    float halo = 0.0;
-    float shadow = 0.0;
-    // The far side of the glass is seen past the cut, pushed away from the light.
-    float2 shift = across * thickness * shapeSize * 0.13;
-    float shadowBlur = softness + thickness * shapeSize * 0.05;
-    for (int i = 0; i < 14; i++) {
-        float2 offset = spiral(float(i), 14.0, turn);
-        halo += cut(coord + offset * shapeSize * 0.24) * (1.0 - 0.6 * dot(offset, offset));
-        shadow += cut(coord + shift + offset * shadowBlur * 1.6);
-    }
-    halo /= 14.0 * 0.7;
-    shadow /= 14.0;
-    // What it gives off itself reaches further.
-    float aura = 0.0;
-    if (emission > 0.0) {
-        for (int i = 0; i < 32; i++) {
-            float2 offset = spiral(float(i), 32.0, turn);
-            float fade = 1.0 - dot(offset, offset);
-            aura += cut(coord + offset * shapeSize * 0.75) * fade * fade;
-        }
-        aura /= 32.0 / 3.0;
-    }
-    if (hollow + halo + shadow + aura <= 0.002) {
-        return half4(0.0);
-    }
 
     // --- Surface ---
     // Cloudy patches and a finer tooth: etching never bites evenly.

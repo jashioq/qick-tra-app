@@ -1,6 +1,10 @@
 package com.jan.quicktra.ui.glass.shader
 
+import android.graphics.Bitmap
 import android.graphics.BitmapShader
+import android.graphics.BlurMaskFilter
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
@@ -9,6 +13,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlin.math.ceil
 
 internal actual fun createPlatformShader(source: String): PlatformShader? =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) AndroidShader(source) else null
@@ -31,4 +37,22 @@ private class AndroidShader(source: String) : PlatformShader {
     )
 
     override fun toBrush(): Brush = brush
+}
+
+internal actual fun ImageBitmap.blurred(sigma: Float, margin: Int, scale: Float): ImageBitmap {
+    // The filter turns a radius into a sigma of 0.577 * radius + 0.5.
+    val radius = ((sigma - 0.5f) / 0.57735f).coerceAtLeast(0.1f)
+    val paint = Paint().apply { maskFilter = BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL) }
+    val offset = IntArray(2)
+    val blurred = asAndroidBitmap().extractAlpha(paint, offset)
+    val result = Bitmap.createBitmap(
+        ceil((width + 2 * margin) * scale).toInt(),
+        ceil((height + 2 * margin) * scale).toInt(),
+        Bitmap.Config.ARGB_8888,
+    )
+    val canvas = Canvas(result)
+    canvas.scale(scale, scale)
+    val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
+    canvas.drawBitmap(blurred, (margin + offset[0]).toFloat(), (margin + offset[1]).toFloat(), smooth)
+    return result.asImageBitmap()
 }

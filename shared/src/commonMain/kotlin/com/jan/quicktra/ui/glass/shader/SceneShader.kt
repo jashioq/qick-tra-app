@@ -77,17 +77,25 @@ float3 sheet(float2 point) {
     return mix(sheetColor, tint, alpha);
 }
 
-// The grain of the frost, as seen on top of a color. With speckled at 0 there is no grain, only the
-// haze it adds up to, so that a smooth patch is as bright as a grainy one. The surface catches the
-// light: the grain is clear near the source and faint in the dark.
-float3 frosted(float3 color, float2 point, float speckled) {
+// How visible the grain of the frost is. The surface catches the light: the grain is clear near the
+// source and faint in the dark.
+float graininess(float2 point) {
     float distance = length(point - light) / lightRadius;
-    float speckle = grain(point / grainSize);
     float lit = NORMAL_LEVEL * brightness * exp(-4.0 * distance * distance);
-    float visibility = grainStrength * (0.25 + lit);
-    float3 grainy = mix(color, float3(speckle > 0.0 ? 1.0 : 0.0), abs(speckle) * visibility * 2.0);
-    float3 hazy = mix(color, float3(0.5), 0.15 * visibility * 2.0);
-    return mix(hazy, grainy, speckled);
+    return grainStrength * (0.25 + lit);
+}
+
+// A color without grain, only with the haze it adds up to, so that a smooth patch is as bright as a
+// grainy one.
+float3 hazy(float3 color, float2 point) {
+    return mix(color, float3(0.5), 0.15 * graininess(point) * 2.0);
+}
+
+// The grain of the frost, as seen on top of a color. With speckled at 0 it is only hazy.
+float3 frosted(float3 color, float2 point, float speckled) {
+    float speckle = grain(point / grainSize);
+    float3 grainy = mix(color, float3(speckle > 0.0 ? 1.0 : 0.0), abs(speckle) * graininess(point) * 2.0);
+    return mix(hazy(color, point), grainy, speckled);
 }
 
 // A screen has only 256 steps per color, so a slow dark gradient would show as rings. Noise of up

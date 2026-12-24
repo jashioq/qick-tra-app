@@ -89,6 +89,13 @@ half4 main(float2 coord) {
     float reached = clamp(brightness, 0.0, 1.0) * exp(-4.5 * away * away);
     float brightening = mix(minBrightening, maxBrightening, reached);
 
+    // The flat face, which is most of a plate. Everything below only concerns the edge and comes
+    // to the same there, but is a lot more to compute.
+    if (-d >= max(edgeWidth, 1.2 * onePoint)) {
+        float3 face = hazy(sheet(coord), coord) * (1.0 + brightening) + dither(coord);
+        return half4(float4(clamp(face, 0.0, 1.0), 1.0));
+    }
+
     // Directions outwards: of an oval filling the plate, and of the nearest edge.
     float2 oval = normalize(p / (halfSize * halfSize) + float2(0.0, 0.000001));
     float outwardsLength = length(outwards);

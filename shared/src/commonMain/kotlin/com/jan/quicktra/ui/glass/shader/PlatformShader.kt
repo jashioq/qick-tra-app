@@ -18,3 +18,10 @@ internal interface PlatformShader {
 
 /** Null where the platform cannot run custom shaders (Android below 13). */
 internal expect fun createPlatformShader(source: String): PlatformShader?
+
+/**
+ * The alpha of this image under a Gaussian blur, with room for it: [margin] more pixels on each side.
+ * Has no color, and is [scale] times as big. [sigma] and [margin] are in pixels of this image, which
+ * must not change afterwards.
+ */
+internal expect fun ImageBitmap.blurred(sigma: Float, margin: Int, scale: Float): ImageBitmap

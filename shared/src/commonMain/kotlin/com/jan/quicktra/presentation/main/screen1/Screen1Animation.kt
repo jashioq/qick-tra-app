@@ -4,6 +4,7 @@ import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,8 @@ internal class Screen1Animation {
     /** 0: the input and the button are two plates. 1: they are one. */
     var melt by mutableFloatStateOf(0f)
         private set
+
+    val isMelting by derivedStateOf { melt > 0f }
 
     /** True once the new translation has taken the place of the bar. */
     var showsNewTranslation by mutableStateOf(false)

@@ -16,6 +16,7 @@ import com.jan.quicktra.presentation.root.RootState
 import com.jan.quicktra.presentation.root.RootViewModel
 import com.jan.quicktra.ui.glass.FlashingLightEffect
 import com.jan.quicktra.ui.glass.GlassScene
+import com.jan.quicktra.ui.glass.GlassWarmUp
 import com.jan.quicktra.ui.glass.OrbitingLightEffect
 import com.jan.quicktra.ui.glass.rememberDaylightColor
 import com.jan.quicktra.ui.glass.rememberLightState
@@ -28,6 +29,8 @@ fun App(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     MaterialTheme(colorScheme = darkColorScheme()) {
+        // Hidden behind the surface.
+        GlassWarmUp()
         Surface(modifier = Modifier.fillMaxSize()) {
             AnimatedContent(targetState = state) { rootState ->
                 when (rootState) {

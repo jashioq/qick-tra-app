@@ -67,6 +67,7 @@ import com.jan.quicktra.ui.glass.EtchedText
 import com.jan.quicktra.ui.glass.FrostedBackground
 import com.jan.quicktra.ui.glass.GlassIcons
 import com.jan.quicktra.ui.glass.GlassScene
+import com.jan.quicktra.ui.glass.LivelyEffect
 import com.jan.quicktra.ui.glass.etched
 import com.jan.quicktra.ui.glass.glassClickable
 import com.jan.quicktra.ui.glass.glassPlate
@@ -114,6 +115,9 @@ fun Screen1Content(
             animation.separate()
         }
     }
+
+    // Melting plates and appearing text change in place.
+    LivelyEffect(state.isBusy || animation.isMelting)
 
     val focusManager = LocalFocusManager.current
     Box(
@@ -230,6 +234,7 @@ private fun TranslateBar(
                 text = state.text,
                 onTextChange = { onAction(Screen1Action.TextChanged(it)) },
                 onFocusChange = { onAction(Screen1Action.InputFocusChanged(it)) },
+                isFocused = state.isInputFocused,
                 enabled = !state.isBusy,
                 contentAlpha = contentAlpha,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -354,6 +359,7 @@ private fun PhraseInput(
     text: String,
     onTextChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit,
+    isFocused: Boolean,
     enabled: Boolean,
     contentAlpha: () -> Float,
     modifier: Modifier = Modifier,
@@ -391,7 +397,13 @@ private fun PhraseInput(
                     )
                 }
                 // The padding matches EtchedText and keeps the cursor off the edge of the mask.
-                val etching = Modifier.etched(20.dp, EtchStyle(emission = 1f), live = true)
+                val etching = Modifier.etched(
+                    scale = 20.dp,
+                    style = EtchStyle(emission = 1f),
+                    contentKey = text,
+                    // The cursor blinks and can be moved.
+                    live = isFocused,
+                )
                 Box(etching.padding(2.4.dp)) { field() }
             }
         },

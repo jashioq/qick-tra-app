@@ -7,6 +7,7 @@ internal interface TiltSensor {
     /**
      * How fast it turns, in radians per second. Positive x while its right side goes down, positive y
      * while its lower side does, as the screen is currently held. Zero while it is still, at any angle.
+     * Snapshot state, so a change can be waited for.
      */
     val speed: Offset
 

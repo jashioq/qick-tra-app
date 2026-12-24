@@ -40,13 +40,15 @@ There is no use-case layer by default: ViewModels call repositories directly (se
 | `GlassButton(onClick, enabled, cornerRadius, style)` | A plate that can be clicked, with its content in the center |
 | `Modifier.glassClickable(enabled, onClick)` | Only the click of a `GlassButton`, for a plate drawn by something else |
 | `Modifier.meltingPlates(gap, melt)` | A pill and a circle that melt into one pill as `melt` goes from 0 to 1 |
-| `Modifier.etched(scale, style, live)` | Cuts any content into the glass instead of drawing it. `live` is for text fields |
+| `Modifier.etched(scale, style, contentKey, live)` | Cuts any content into the glass instead of drawing it. `contentKey` and `live` are for text fields |
 | `EtchedText`, `EtchedIcon` | Text and icons that are etched |
 | `LightState` | The light: position, color, brightness, radius, depth, target and whether it is loading |
 | `OrbitingLightEffect(light, orbit)` | Moves the light around along the edges, to its target and back, or to the center while loading |
 | `LightTargetEffect(target)` | Keeps the light at a target while the screen is there |
 | `TiltingLightEffect(tilt)` | Lets tilting the phone push the light away from its target, while it always drifts back |
 | `FlashingLightEffect(light, normalColor, flashes)` | Gives the light its normal color, and flashes it in bright ones while it is loading |
+| `LivelyEffect(isAnimating)` | Keeps the frame rate high during an animation that only changes a shape or a color |
+| `GlassWarmUp()` | Compiles all shaders when the app starts. `App()` has it behind everything else |
 | `rememberDaylightColor(daylight)` | A color for the time of day: blue at 10:00, white at 16:00, amber at 22:00, white at 4:00 |
 
 ```kotlin
@@ -99,7 +101,7 @@ DisposableEffect(state.isTranslating, light) {
 ```
 
 All other properties can be set at any time too, except where an effect in `App()` already does:
-`OrbitingLightEffect` sets the position on every frame, and `FlashingLightEffect` sets the color, and
+`OrbitingLightEffect` sets the position, and `FlashingLightEffect` sets the color, and
 while loading the brightness and radius too. `LightOrbit`, `LightFlashes` and `Daylight` hold their
 settings. Don't flash more than three times a second: it can trigger seizures.
 
@@ -115,6 +117,50 @@ top. Two things keep plates from jumping or overlapping:
 
 The ViewModel stays busy until the screen reports `NewTranslationShown`. `Screen1AnimationTest`
 measures the plates in the rendered frames.
+
+### Performance
+
+Every frame draws the whole screen, and the shaders run for all of it. So a cool phone takes few
+frames that are cheap to draw, and a smooth one has the slow work done before an animation starts.
+
+**Fewer frames**
+
+* `sceneFrameRate` sets how often the screen is drawn:
+
+  | What happens                                              | Frames per second      |
+  |-----------------------------------------------------------|------------------------|
+  | Only the light goes around                                | 30                     |
+  | The light glides or loads, or during a `LivelyEffect`     | 60                     |
+  | A touch and the second after it, or a component moves     | as many as it can show |
+
+  The full rate starts when the finger comes down. If it came only once something moves, the first
+  frames of every animation would be slow.
+* Nothing is drawn while the light rests, such as on the details. `OrbitingLightEffect` and
+  `TiltingLightEffect` wait for a change instead of for the next frame. `RestingLightTest` checks it.
+* A text field is etched again when its text changes, and otherwise only a few times per second for
+  the cursor.
+
+**Cheaper frames**
+
+* The etching is blurred once per shape, in `EtchBlurs`, and not for every pixel of every frame.
+* The shaders skip what doesn't show: the empty area around etched content, and the bent edge on the
+  flat face of a plate.
+
+**No delay the first time**
+
+* `GlassWarmUp` draws all glass once when the app starts, hidden behind it. The GPU compiles a shader
+  when it is first drawn, and again for every new way to draw it, such as faded.
+* `KeyboardWarmUp` lets iOS load its keyboard at the start too.
+* `EtchBlurs` are made in the background, so a new screen can slide in at once. Etched content shows
+  a frame or two later. `LocalEtchesAtOnce` turns that off.
+
+**To keep it that way**
+
+* Anything that waits for a frame causes one. A loop around `withFrameNanos` or an endless animation
+  keeps the phone drawing even if nothing changes. Wait with `snapshotFlow` instead.
+* Put a `LivelyEffect` next to an animation that only changes a shape or a color.
+* Add new shaders to `GlassWarmUp`.
+* Judge the speed in a Release build on a phone. Kotlin is not optimized in Debug.
 
 ### Limits
 

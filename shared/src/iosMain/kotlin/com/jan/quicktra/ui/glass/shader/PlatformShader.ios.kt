@@ -3,9 +3,20 @@ package com.jan.quicktra.ui.glass.shader
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.asComposeShader
 import androidx.compose.ui.graphics.asSkiaBitmap
+import kotlin.math.ceil
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.Canvas
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.FilterTileMode
+import org.jetbrains.skia.Image
+import org.jetbrains.skia.ImageFilter
+import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.Paint
+import org.jetbrains.skia.Rect
 import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
 import org.jetbrains.skia.SamplingMode
@@ -34,4 +45,31 @@ private class IosShader(effect: RuntimeEffect) : PlatformShader {
 
     // A Skia shader cannot change, so each set of uniforms needs a new one.
     override fun toBrush(): Brush = ShaderBrush(builder.makeShader().asComposeShader())
+}
+
+internal actual fun ImageBitmap.blurred(sigma: Float, margin: Int, scale: Float): ImageBitmap {
+    val result = Bitmap()
+    val info = ImageInfo(
+        width = ceil((width + 2 * margin) * scale).toInt(),
+        height = ceil((height + 2 * margin) * scale).toInt(),
+        colorType = ColorType.ALPHA_8,
+        alphaType = ColorAlphaType.PREMUL,
+    )
+    result.allocPixels(info)
+    result.erase(0)
+    // Immutable bitmaps are shared with images and shaders. Others are copied for each.
+    val image = Image.makeFromBitmap(asSkiaBitmap().setImmutable())
+    val filter = ImageFilter.makeBlur(sigma, sigma, FilterTileMode.DECAL)
+    val paint = Paint().apply { imageFilter = filter }
+    val canvas = Canvas(result)
+    canvas.scale(scale, scale)
+    val place = Rect.makeXYWH(margin.toFloat(), margin.toFloat(), width.toFloat(), height.toFloat())
+    val whole = Rect.makeWH(width.toFloat(), height.toFloat())
+    canvas.drawImageRect(image, whole, place, SamplingMode.LINEAR, paint, strict = false)
+    canvas.close()
+    paint.close()
+    filter.close()
+    image.close()
+    result.setImmutable()
+    return result.asComposeImageBitmap()
 }

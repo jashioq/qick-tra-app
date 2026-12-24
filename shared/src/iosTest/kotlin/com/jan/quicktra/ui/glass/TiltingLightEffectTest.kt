@@ -1,6 +1,9 @@
 package com.jan.quicktra.ui.glass
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
@@ -17,7 +20,7 @@ import kotlin.test.assertTrue
 class TiltingLightEffectTest {
 
     private val sensor = object : TiltSensor {
-        override var speed = Offset.Zero
+        override var speed by mutableStateOf(Offset.Zero)
         var isRunning = false
         override fun start() { isRunning = true }
         override fun stop() { isRunning = false }

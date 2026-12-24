@@ -8,4 +8,7 @@ fun setUpKoin() {
     initKoin()
 }
 
-fun MainViewController() = ComposeUIViewController { App() }
+fun MainViewController() = ComposeUIViewController {
+    KeyboardWarmUp()
+    App()
+}
