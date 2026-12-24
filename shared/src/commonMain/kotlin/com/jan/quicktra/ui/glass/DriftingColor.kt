@@ -24,9 +24,12 @@ private const val MAX_STEP_SECONDS = 0.1f
 /** The random colors [DriftingColorEffect] takes the light through. */
 @Immutable
 data class ColorDrift(
-    /** Hues it may take, 0..360. */
-    val hues: ClosedFloatingPointRange<Float> = 170f..330f,
-    val saturation: Float = 0.75f,
+    /**
+     * How far apart on the color wheel two colors in a row are, in degrees. All hues are possible.
+     * Larger steps give more variety, but also a faster change.
+     */
+    val hueSteps: ClosedFloatingPointRange<Float> = 50f..130f,
+    val saturation: Float = 1f,
     /** Seconds from one random color to the next. Smaller is faster. */
     val secondsPerColor: Float = 5f,
     /** The same while [LightState.isLoading]. */
@@ -39,7 +42,7 @@ private const val SPEED_CHANGE = 5f
 /** Keeps the color of the [light] drifting while the screen is visible. Sets nothing else. */
 @Composable
 fun DriftingColorEffect(light: LightState, drift: ColorDrift = ColorDrift()) {
-    val hue = remember(light, drift) { Wander(drift.hues, drift.secondsPerColor, Random.Default) }
+    val hue = remember(light, drift) { HueWander(drift.hueSteps, drift.secondsPerColor, Random.Default) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     fun advance(seconds: Float) {
