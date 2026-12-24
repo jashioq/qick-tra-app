@@ -17,13 +17,19 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 
 /** Runs against a real in-memory database. Only the server is fake. */
 class DefaultTranslationRepositoryTest {
@@ -38,6 +44,7 @@ class DefaultTranslationRepositoryTest {
             headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
         )
     }
+    private val noDelay = Duration.ZERO..Duration.ZERO
     private val database = createDatabase(Room.inMemoryDatabaseBuilder<AppDatabase>())
     private val repository = DefaultTranslationRepository(
         remoteDataSource = TranslationRemoteDataSource(createHttpClient(engine)),
@@ -49,7 +56,7 @@ class DefaultTranslationRepositoryTest {
 
     @Test
     fun sendsTextAndTargetLanguageAsJson() = runTest {
-        repository.translate("shibuya des", "en").getOrThrow()
+        repository.translate("shibuya des", "en", noDelay).getOrThrow()
 
         val request = engine.requestHistory.single()
         assertEquals(HttpMethod.Post, request.method)
@@ -62,7 +69,7 @@ class DefaultTranslationRepositoryTest {
 
     @Test
     fun returnsTheTranslationAndSavesIt() = runTest {
-        val translation = repository.translate("shibuya des", "en").getOrThrow()
+        val translation = repository.translate("shibuya des", "en", noDelay).getOrThrow()
 
         assertEquals("shibuya des", translation.sourceText)
         assertEquals("en", translation.targetLanguage)
@@ -84,12 +91,27 @@ class DefaultTranslationRepositoryTest {
         repository.translations.test {
             assertEquals(emptyList(), awaitItem())
 
-            val first = repository.translate("one", "en").getOrThrow()
+            val first = repository.translate("one", "en", noDelay).getOrThrow()
             assertEquals(listOf(first), awaitItem())
 
-            val second = repository.translate("two", "en").getOrThrow()
+            val second = repository.translate("two", "en", noDelay).getOrThrow()
             assertEquals(listOf(second, first), awaitItem())
         }
+    }
+
+    @Test
+    fun aFastResponseIsSavedAndReturnedOnlyAfterTheDelay() = runTest {
+        // The hour is virtual, the short time the mock server needs is not.
+        val almostAnHour = 59.minutes.inWholeMilliseconds
+        val savedAt = async {
+            repository.translations.first { it.isNotEmpty() }
+            currentTime
+        }
+
+        repository.translate("shibuya des", "en", 1.hours..1.hours).getOrThrow()
+
+        assertTrue(currentTime >= almostAnHour, "returned at $currentTime ms")
+        assertTrue(savedAt.await() >= almostAnHour, "saved at ${savedAt.await()} ms")
     }
 
     @Test
@@ -97,7 +119,7 @@ class DefaultTranslationRepositoryTest {
         status = HttpStatusCode.BadRequest
         responseBody = """{"error":"text is required"}"""
 
-        val result = repository.translate("", "en")
+        val result = repository.translate("", "en", noDelay)
 
         assertIs<ClientRequestException>(result.exceptionOrNull())
         assertEquals(emptyList(), repository.translations.first())

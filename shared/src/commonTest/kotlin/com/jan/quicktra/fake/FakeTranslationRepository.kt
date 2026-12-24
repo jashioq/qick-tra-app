@@ -2,6 +2,7 @@ package com.jan.quicktra.fake
 
 import com.jan.quicktra.domain.model.Translation
 import com.jan.quicktra.domain.repository.TranslationRepository
+import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,9 +17,17 @@ class FakeTranslationRepository : TranslationRepository {
     /** The text and target language of each [translate] call. */
     val requests = mutableListOf<Pair<String, String>>()
 
-    /** Takes [DURATION_MILLIS]. The phrase is the text in upper case. */
-    override suspend fun translate(text: String, targetLanguage: String): Result<Translation> {
+    var lastDelayRange: ClosedRange<Duration>? = null
+        private set
+
+    /** Always takes [DURATION_MILLIS], whatever the delay range. The phrase is the text in upper case. */
+    override suspend fun translate(
+        text: String,
+        targetLanguage: String,
+        delayRange: ClosedRange<Duration>,
+    ): Result<Translation> {
         requests += text to targetLanguage
+        lastDelayRange = delayRange
         delay(DURATION_MILLIS)
         failure?.let { return Result.failure(it) }
         val translation = Translation(

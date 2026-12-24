@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /** The database is the source of truth: the network only ever adds to it. */
@@ -24,10 +25,15 @@ class DefaultTranslationRepository(
     override val translations: Flow<List<Translation>> =
         translationDao.observeAll().map { entities -> entities.map { it.toTranslation() } }
 
-    override suspend fun translate(text: String, targetLanguage: String): Result<Translation> =
+    override suspend fun translate(
+        text: String,
+        targetLanguage: String,
+        delayRange: ClosedRange<Duration>,
+    ): Result<Translation> =
         try {
             val request = TranslationRequest(text, targetLanguage)
-            val entity = remoteDataSource.translate(request).toEntity(request)
+            val response = delayWithin(delayRange) { remoteDataSource.translate(request) }
+            val entity = response.toEntity(request)
             val id = translationDao.insert(entity)
             Result.success(entity.copy(id = id).toTranslation())
         } catch (e: CancellationException) {

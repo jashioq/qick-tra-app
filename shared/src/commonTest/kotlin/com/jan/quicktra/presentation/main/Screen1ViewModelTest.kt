@@ -10,6 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -35,7 +36,7 @@ class Screen1ViewModelTest : MainDispatcherTest() {
 
     @Test
     fun savedTranslationsAreShown() = runTest {
-        repository.translate("saved", "en")
+        repository.translate("saved", "en", 2.seconds..5.seconds)
 
         viewModel
         runCurrent()
@@ -78,7 +79,7 @@ class Screen1ViewModelTest : MainDispatcherTest() {
 
     @Test
     fun savedTranslationIsHeldBackUntilTheRequestIsDone() = runTest {
-        repository.translate("saved", "en")
+        repository.translate("saved", "en", 2.seconds..5.seconds)
         type("hai")
         runCurrent()
         click()
@@ -114,6 +115,15 @@ class Screen1ViewModelTest : MainDispatcherTest() {
         advance(FakeTranslationRepository.DURATION_MILLIS)
 
         assertEquals(1, repository.requests.size)
+    }
+
+    @Test
+    fun asksForTwoToFiveSecondsOfLoading() = runTest {
+        type("hai")
+        click()
+        advance(FakeTranslationRepository.DURATION_MILLIS)
+
+        assertEquals(2.seconds..5.seconds, repository.lastDelayRange)
     }
 
     @Test

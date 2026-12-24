@@ -259,8 +259,11 @@ ViewModel -> TranslationRepository -+-> TranslationRemoteDataSource (HTTP)
 
 ### Translations
 
-* `translate(text, targetLanguage)` calls the service, saves the response and returns it. If the call
-  or the save fails, the `Result` is a failure and nothing is saved.
+* `translate(text, targetLanguage, delayRange)` calls the service, saves the response and returns it. If
+  the call or the save fails, the `Result` is a failure and nothing is saved.
+* `delayRange` holds a fast response back, so that a loading animation always shows for a while. A
+  response before the start of the range is saved and returned at a random point in the range, counted
+  from the call. A later response and a failure are not held back. Screen1 asks for 2 to 5 seconds.
 * `translations` is a `Flow` of everything saved, newest first. It reads only the database, so it works
   offline and emits again after every `translate`.
 * The same text translated twice is saved twice.
