@@ -65,6 +65,7 @@ import com.jan.quicktra.ui.glass.EtchStyle
 import com.jan.quicktra.ui.glass.EtchedIcon
 import com.jan.quicktra.ui.glass.EtchedText
 import com.jan.quicktra.ui.glass.FrostedBackground
+import com.jan.quicktra.ui.glass.GlassIcons
 import com.jan.quicktra.ui.glass.GlassScene
 import com.jan.quicktra.ui.glass.etched
 import com.jan.quicktra.ui.glass.glassClickable
@@ -121,7 +122,6 @@ fun Screen1Content(
             // Closes the keyboard. Whatever handles a tap itself keeps it from getting here.
             .pointerInput(focusManager) { detectTapGestures { focusManager.clearFocus() } },
     ) {
-        FrostedBackground()
         BarAndTranslations(state, animation, listState, onAction)
     }
 }
@@ -137,6 +137,7 @@ private fun BarAndTranslations(
     listState: LazyListState,
     onAction: (Screen1Action) -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
     val showsNew = animation.showsNewTranslation
     // Until the bar has become one plate, there is no place for the new translation.
     val translations = state.translations.filter { showsNew || it.id != state.newTranslationId }
@@ -169,6 +170,13 @@ private fun BarAndTranslations(
             TextPlate(
                 text = translation.phrase,
                 fontSize = 26.sp,
+                // Not while the list is being rearranged.
+                enabled = !state.isBusy,
+                onClick = {
+                    // Closes the keyboard, which would stay open over the next screen.
+                    focusManager.clearFocus()
+                    onAction(Screen1Action.TranslationClicked(translation.id))
+                },
                 // At first it is in the place of the bar, with the gap of the bar.
                 modifier = Modifier.gapBelow { lerp(BAR_GAP, PLATE_GAP, reveal?.growth ?: 1f) },
                 reveal = reveal,
@@ -235,7 +243,7 @@ private fun TranslateBar(
                 contentAlignment = Alignment.Center,
             ) {
                 EtchedIcon(
-                    icon = Screen1Icons.Play,
+                    icon = GlassIcons.Play,
                     size = ICON_SIZE,
                     // The layer cuts off what is outside it, so the glow needs room in it.
                     modifier = Modifier
@@ -286,7 +294,7 @@ private fun ErrorPlate(error: Screen1Error?) {
 }
 
 /**
- * A plate as wide as the screen allows and as high as its etched [text] needs.
+ * A plate as wide as the screen allows and as high as its etched [text] needs. It can be clicked.
  *
  * @param reveal lets it start out like the melted bar, and take in the text from there.
  */
@@ -294,13 +302,16 @@ private fun ErrorPlate(error: Screen1Error?) {
 private fun TextPlate(
     text: String,
     fontSize: TextUnit,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     reveal: Screen1Animation? = null,
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
             .glassPlate(cornerRadius = BAR_HEIGHT / 2)
+            .glassClickable(enabled) { onClick() }
             .growingFrom(BAR_HEIGHT) { reveal?.growth ?: 1f },
     ) {
         EtchedText(
@@ -402,6 +413,7 @@ private fun Screen1ContentPreview() {
     )
     MaterialTheme {
         GlassScene(rememberLightState()) {
+            FrostedBackground()
             Screen1Content(
                 state = Screen1State(text = "shibuya des", translations = listOf(translation)),
                 onAction = {},

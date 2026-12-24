@@ -16,5 +16,8 @@ sealed interface Route : NavKey {
     data object Screen1 : Route
 
     @Serializable
+    data class Details(val translationId: Long) : Route
+
+    @Serializable
     data class Screen2(val text: String) : Route
 }

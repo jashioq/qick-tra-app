@@ -5,6 +5,8 @@ sealed interface Screen1Action {
 
     data object TranslateClicked : Screen1Action
 
+    data class TranslationClicked(val id: Long) : Screen1Action
+
     /** The input has the focus exactly while the keyboard is open. */
     data class InputFocusChanged(val isFocused: Boolean) : Screen1Action
 

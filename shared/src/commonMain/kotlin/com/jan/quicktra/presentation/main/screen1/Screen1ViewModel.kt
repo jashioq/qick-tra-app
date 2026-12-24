@@ -35,6 +35,8 @@ class Screen1ViewModel(
         when (action) {
             is Screen1Action.TextChanged -> _state.update { it.copy(text = action.value) }
             Screen1Action.TranslateClicked -> translate()
+            // Handled by the screen.
+            is Screen1Action.TranslationClicked -> Unit
             is Screen1Action.InputFocusChanged ->
                 _state.update { it.copy(isInputFocused = action.isFocused) }
             Screen1Action.NewTranslationShown -> _state.update { it.copy(newTranslationId = null) }

@@ -8,6 +8,9 @@ interface TranslationRepository {
     /** All saved translations, newest first. */
     val translations: Flow<List<Translation>>
 
+    /** The saved translation with this [id], or null if there is none. */
+    fun translation(id: Long): Flow<Translation?>
+
     /**
      * Translates [text] and saves the outcome. [targetLanguage] is a language code, such as "en".
      *
@@ -20,4 +23,7 @@ interface TranslationRepository {
         targetLanguage: String,
         delayRange: ClosedRange<Duration>,
     ): Result<Translation>
+
+    /** Deletes the saved translation with this [id] for good. Succeeds too if there is none. */
+    suspend fun delete(id: Long): Result<Unit>
 }

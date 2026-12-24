@@ -26,6 +26,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -97,6 +98,26 @@ class DefaultTranslationRepositoryTest {
             val second = repository.translate("two", "en", noDelay).getOrThrow()
             assertEquals(listOf(second, first), awaitItem())
         }
+    }
+
+    @Test
+    fun findsATranslationByItsId() = runTest {
+        val first = repository.translate("one", "en", noDelay).getOrThrow()
+        repository.translate("two", "en", noDelay).getOrThrow()
+
+        assertEquals(first, repository.translation(first.id).first())
+        assertNull(repository.translation(id = 99).first())
+    }
+
+    @Test
+    fun deletesOnlyTheTranslationWithTheId() = runTest {
+        val first = repository.translate("one", "en", noDelay).getOrThrow()
+        val second = repository.translate("two", "en", noDelay).getOrThrow()
+
+        repository.delete(first.id).getOrThrow()
+
+        assertEquals(listOf(second), repository.translations.first())
+        assertTrue(repository.delete(id = 99).isSuccess)
     }
 
     @Test

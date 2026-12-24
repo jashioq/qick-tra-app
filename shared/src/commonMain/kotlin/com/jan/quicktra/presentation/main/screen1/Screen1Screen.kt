@@ -4,7 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.geometry.Offset
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jan.quicktra.ui.glass.LightTargetEffect
 import com.jan.quicktra.ui.glass.LocalGlassScene
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -13,10 +16,12 @@ private val TOP_CENTER = Offset(0.5f, 0f)
 
 @Composable
 fun Screen1Screen(
+    onOpenDetails: (translationId: Long) -> Unit,
     viewModel: Screen1ViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val light = LocalGlassScene.current.light
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     DisposableEffect(state.isTranslating, light) {
         light.isLoading = state.isTranslating
@@ -24,13 +29,20 @@ fun Screen1Screen(
         onDispose { light.isLoading = false }
     }
 
-    DisposableEffect(state.isInputFocused, light) {
-        light.target = if (state.isInputFocused) TOP_CENTER else null
-        onDispose { light.target = null }
-    }
+    LightTargetEffect(if (state.isInputFocused) TOP_CENTER else null)
 
     Screen1Content(
         state = state,
-        onAction = viewModel::onAction,
+        onAction = { action ->
+            when (action) {
+                // What dropUnlessResumed does, for a click with an argument.
+                is Screen1Action.TranslationClicked ->
+                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        onOpenDetails(action.id)
+                    }
+
+                else -> viewModel.onAction(action)
+            }
+        },
     )
 }

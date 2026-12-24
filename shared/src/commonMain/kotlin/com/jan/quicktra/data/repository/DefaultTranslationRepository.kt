@@ -25,6 +25,9 @@ class DefaultTranslationRepository(
     override val translations: Flow<List<Translation>> =
         translationDao.observeAll().map { entities -> entities.map { it.toTranslation() } }
 
+    override fun translation(id: Long): Flow<Translation?> =
+        translationDao.observe(id).map { it?.toTranslation() }
+
     override suspend fun translate(
         text: String,
         targetLanguage: String,
@@ -36,6 +39,16 @@ class DefaultTranslationRepository(
             val entity = response.toEntity(request)
             val id = translationDao.insert(entity)
             Result.success(entity.copy(id = id).toTranslation())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+
+    override suspend fun delete(id: Long): Result<Unit> =
+        try {
+            translationDao.delete(id)
+            Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

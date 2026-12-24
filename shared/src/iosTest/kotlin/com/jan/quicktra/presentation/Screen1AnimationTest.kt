@@ -15,6 +15,7 @@ import com.jan.quicktra.presentation.main.screen1.Screen1Content
 import com.jan.quicktra.presentation.main.screen1.Screen1Error
 import com.jan.quicktra.presentation.main.screen1.Screen1State
 import com.jan.quicktra.ui.glass.Frost
+import com.jan.quicktra.ui.glass.FrostedBackground
 import com.jan.quicktra.ui.glass.GlassScene
 import com.jan.quicktra.ui.glass.LightState
 import com.jan.quicktra.ui.glass.Pixels
@@ -53,6 +54,7 @@ class Screen1AnimationTest {
                 light = LightState(Offset(0.5f, 0.5f), radius = 3_000.dp),
                 frost = Frost(grainStrength = 0f),
             ) {
+                FrostedBackground()
                 Screen1Content(
                     state = state,
                     onAction = {

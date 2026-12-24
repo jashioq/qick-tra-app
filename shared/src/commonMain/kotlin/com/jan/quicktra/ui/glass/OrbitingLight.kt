@@ -59,14 +59,18 @@ fun OrbitingLightEffect(light: LightState, orbit: LightOrbit = LightOrbit()) {
 
     LaunchedEffect(orbiter, scene, density, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            var last = withFrameNanos { it }
-            while (true) {
-                withFrameNanos { now ->
-                    val seconds = (now - last) / 1_000_000_000f
-                    orbiter.advance(seconds.coerceAtMost(MAX_STEP_SECONDS), scene.size, density)
-                    last = now
-                }
-            }
+            forEachFrame { seconds -> orbiter.advance(seconds, scene.size, density) }
+        }
+    }
+}
+
+/** Calls [onFrame] on every frame, with the time since the one before. After a pause that is short. */
+internal suspend fun forEachFrame(onFrame: (seconds: Float) -> Unit): Nothing {
+    var last = withFrameNanos { it }
+    while (true) {
+        withFrameNanos { now ->
+            onFrame(((now - last) / 1_000_000_000f).coerceAtMost(MAX_STEP_SECONDS))
+            last = now
         }
     }
 }
@@ -96,7 +100,7 @@ internal class LightOrbiter(
         val path = Rect(Offset.Zero, scene)
             .deflate((orbit.inset * scene.width).coerceAtMost(scene.minDimension / 2f))
         val radius = with(density) { orbit.cornerRadius.toPx() }
-        val newTarget = if (light.isLoading) CENTER else light.target
+        val newTarget = if (light.isLoading) CENTER else light.target?.plus(light.nudge)
         // The path waits for the light: it moves on only while the light is on it.
         if (light.target != null) round = topCenterOfRoundedRect(path, radius)
         val start = pointOnRoundedRect(path, radius, round)

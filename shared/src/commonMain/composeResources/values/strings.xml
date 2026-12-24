@@ -7,5 +7,8 @@
     <string name="screen1_input_hint">Type a phrase</string>
     <string name="screen1_translate">Translate</string>
     <string name="screen1_translation_error">Could not translate. Please try again.</string>
+    <string name="details_back">Back</string>
+    <string name="details_delete">Delete</string>
+    <string name="details_delete_error">Could not delete. Please try again.</string>
     <string name="screen2_received">Received: %1$s</string>
 </resources>

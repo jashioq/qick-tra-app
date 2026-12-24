@@ -51,6 +51,12 @@ class LightState(
     var target: Offset? by mutableStateOf(null)
 
     /**
+     * How far from its [target] the light should be, as a fraction of the scene. The light follows it
+     * just as softly as the target. [TiltingLightEffect] sets it on every frame.
+     */
+    var nudge by mutableStateOf(Offset.Zero)
+
+    /**
      * True while the user waits for something. [OrbitingLightEffect] then keeps the light in
      * the center of the scene, and [FlashingLightEffect] flashes it in bright colors. It goes before a [target].
      */

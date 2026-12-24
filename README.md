@@ -35,7 +35,7 @@ There is no use-case layer by default: ViewModels call repositories directly (se
 | What | Does |
 |---|---|
 | `GlassScene(light, frost)` | Shares the light and the frost. Draws nothing itself |
-| `FrostedBackground()` | The frosted sheet with the light behind it. Goes first on a screen |
+| `FrostedBackground()` | The frosted sheet with the light behind it. `MainNavigation` puts one behind all screens |
 | `Modifier.glassPlate(cornerRadius, style)` | Makes any component a raised plate of glass |
 | `GlassButton(onClick, enabled, cornerRadius, style)` | A plate that can be clicked, with its content in the center |
 | `Modifier.glassClickable(enabled, onClick)` | Only the click of a `GlassButton`, for a plate drawn by something else |
@@ -44,6 +44,8 @@ There is no use-case layer by default: ViewModels call repositories directly (se
 | `EtchedText`, `EtchedIcon` | Text and icons that are etched |
 | `LightState` | The light: position, color, brightness, radius, depth, target and whether it is loading |
 | `OrbitingLightEffect(light, orbit)` | Moves the light around along the edges, to its target and back, or to the center while loading |
+| `LightTargetEffect(target)` | Keeps the light at a target while the screen is there |
+| `TiltingLightEffect(tilt)` | Lets tilting the phone push the light away from its target, while it always drifts back |
 | `FlashingLightEffect(light, normalColor, flashes)` | Gives the light its normal color, and flashes it in bright ones while it is loading |
 | `rememberDaylightColor(daylight)` | A color for the time of day: blue at 10:00, white at 16:00, amber at 22:00, white at 4:00 |
 
@@ -72,13 +74,17 @@ Row(Modifier.etched(scale = 24.dp)) { /* anything with a transparent background 
 
 ### Controlling the light
 
-Screens get the light from the scene, and the effects in `App()` act on two of its properties:
+Screens get the light from the scene, and the effects in `App()` act on three of its properties:
 
 * `isLoading` shows that something is being waited for: the light goes to the center of the
   screen and flashes in five bright colors. Screen1 sets it while a translation is being made.
 * `target` takes the light somewhere and keeps it there until it is null again. It is a
-  fraction of the scene, such as `Offset(0.2f, 0.8f)`. Screen1 sets it to the top center while the
-  keyboard is open.
+  fraction of the scene, such as `Offset(0.2f, 0.8f)`. Screens set it with `LightTargetEffect`, which
+  sorts out who has the light while one screen follows another. Screen1 sends it to the top center
+  while the keyboard is open, and the details send it to the center of the screen.
+* `nudge` moves it away from its target. On the details, `TiltingLightEffect` sets it: a tilt pushes the
+  light within a circle as wide as the screen, and all the while it drifts back. `LightTilt` has the
+  sensitivity and the drift. The simulator has no motion sensor, so try it on a phone.
 
 The path around the edges waits while the light is elsewhere. After a target, it starts again from its
 top center.
@@ -176,7 +182,8 @@ Screen1Content(
 
 ### The ViewModel decides: navigation is state
 
-Use this when navigating depends on validation or async work. No current screen needs it.
+Use this when navigating depends on validation or async work. The details go back this way once the
+translation is deleted.
 
 ```kotlin
 // XState.kt
@@ -215,6 +222,8 @@ Finishing onboarding only flips the stored flag, and `App()` swaps the root.
   files touch the back stack. Screens take plain lambdas (`onNext`, `onOpenScreen2`).
 * Entry decorators give each entry its own saved state and ViewModel, plus the result bus.
 * Route arguments reach the ViewModel as Koin parameters: `koinViewModel { parametersOf(text) }`.
+* Screens of `MainNavigation` slide by the full width, over one `FrostedBackground` that stays in place.
+  They don't draw a background of their own.
 * Back is handled by `NavDisplay` (system / predictive back, iOS edge swipe). Don't intercept it.
 
 ## Returning results
@@ -272,6 +281,8 @@ ViewModel -> TranslationRepository -+-> TranslationRemoteDataSource (HTTP)
   from the call. A later response and a failure are not held back. Screen1 asks for 2 to 5 seconds.
 * `translations` is a `Flow` of everything saved, newest first. It reads only the database, so it works
   offline and emits again after every `translate`.
+* `translation(id)` is a `Flow` of a single one, which the details show.
+* `delete(id)` deletes one for good. There is no undo.
 * The same text translated twice is saved twice.
 * The words of a translation are a JSON column, not a table. Move them to a table when something needs
   to query words on their own.

@@ -5,13 +5,18 @@ import com.jan.quicktra.domain.repository.TranslationRepository
 import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 
 class FakeTranslationRepository : TranslationRepository {
 
     override val translations = MutableStateFlow(emptyList<Translation>())
 
-    /** Set to make [translate] fail. */
+    override fun translation(id: Long): Flow<Translation?> =
+        translations.map { all -> all.find { it.id == id } }
+
+    /** Set to make [translate] and [delete] fail. */
     var failure: Throwable? = null
 
     /** The text and target language of each [translate] call. */
@@ -42,6 +47,12 @@ class FakeTranslationRepository : TranslationRepository {
         )
         translations.value = listOf(translation) + translations.value
         return Result.success(translation)
+    }
+
+    override suspend fun delete(id: Long): Result<Unit> {
+        failure?.let { return Result.failure(it) }
+        translations.value = translations.value.filterNot { it.id == id }
+        return Result.success(Unit)
     }
 
     companion object {
