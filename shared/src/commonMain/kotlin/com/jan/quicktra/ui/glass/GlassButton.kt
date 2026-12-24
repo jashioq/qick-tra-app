@@ -29,22 +29,27 @@ fun GlassButton(
     style: GlassPlateStyle = GlassPlateStyle(),
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val scene = LocalGlassScene.current
-    // Only read by the click, which asks it for the position at that moment, scrolled or not.
-    val placed = remember { object { var coordinates: LayoutCoordinates? = null } }
     Box(
-        modifier = modifier
-            .onPlaced { placed.coordinates = it }
-            .glassPlate(cornerRadius, style)
-            .clickable(
-                interactionSource = null,
-                indication = null,
-                enabled = enabled,
-                role = Role.Button,
-            ) {
-                placed.coordinates?.let { onClick(scene.centerOf(it)) }
-            },
+        modifier = modifier.glassPlate(cornerRadius, style).glassClickable(enabled, onClick),
         contentAlignment = Alignment.Center,
         content = content,
     )
+}
+
+/** The click of a [GlassButton], for a plate that is drawn by something else. */
+@Composable
+fun Modifier.glassClickable(enabled: Boolean = true, onClick: (center: Offset) -> Unit): Modifier {
+    val scene = LocalGlassScene.current
+    // Only read by the click, which asks it for the position at that moment, scrolled or not.
+    val placed = remember { object { var coordinates: LayoutCoordinates? = null } }
+    return this
+        .onPlaced { placed.coordinates = it }
+        .clickable(
+            interactionSource = null,
+            indication = null,
+            enabled = enabled,
+            role = Role.Button,
+        ) {
+            placed.coordinates?.let { onClick(scene.centerOf(it)) }
+        }
 }

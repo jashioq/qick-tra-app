@@ -7,4 +7,7 @@ sealed interface Screen1Action {
 
     /** [center] is the clicked plate's, as a fraction of the glass scene. */
     data class TranslateClicked(val center: Offset) : Screen1Action
+
+    /** The new translation has been fully revealed. */
+    data object NewTranslationShown : Screen1Action
 }

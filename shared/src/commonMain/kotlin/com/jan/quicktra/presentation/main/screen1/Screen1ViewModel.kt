@@ -2,6 +2,7 @@ package com.jan.quicktra.presentation.main.screen1
 
 import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.viewModelScope
+import com.jan.quicktra.domain.model.Translation
 import com.jan.quicktra.domain.repository.TranslationRepository
 import com.jan.quicktra.presentation.base.BaseViewModel
 import kotlin.time.Duration.Companion.seconds
@@ -20,11 +21,15 @@ class Screen1ViewModel(
 ) : BaseViewModel<Screen1State, Screen1Action>(Screen1State()) {
 
     private var timer: Job? = null
+    private var saved = emptyList<Translation>()
 
     init {
         viewModelScope.launch {
             repository.translations.collect { translations ->
-                _state.update { it.copy(translations = translations) }
+                saved = translations
+                // A new one is in the database before `translate` returns it. Showing it only then
+                // keeps it from appearing before it can be revealed.
+                _state.update { if (it.isTranslating) it else it.copy(translations = translations) }
             }
         }
     }
@@ -33,26 +38,35 @@ class Screen1ViewModel(
         when (action) {
             is Screen1Action.TextChanged -> _state.update { it.copy(text = action.value) }
             is Screen1Action.TranslateClicked -> translate(action.center)
+            Screen1Action.NewTranslationShown -> _state.update { it.copy(newTranslationId = null) }
         }
     }
 
     private fun translate(plate: Offset) {
         if (!_state.value.canTranslate) return
-        val text = _state.value.text
+        val text = _state.value.text.trim()
         _state.update { it.copy(isTranslating = true, error = null) }
         lightUp(plate)
 
         viewModelScope.launch {
-            repository.translate(text.trim(), TARGET_LANGUAGE)
-                .onSuccess {
+            repository.translate(text, TARGET_LANGUAGE)
+                .onSuccess { translation ->
                     _state.update {
-                        // Keep what was typed in the meantime.
-                        it.copy(isTranslating = false, text = if (it.text == text) "" else it.text)
+                        it.copy(
+                            text = "",
+                            isTranslating = false,
+                            translations = (listOf(translation) + saved).distinctBy { it.id },
+                            newTranslationId = translation.id,
+                        )
                     }
                 }
                 .onFailure {
                     _state.update {
-                        it.copy(isTranslating = false, error = Screen1Error.TranslationFailed)
+                        it.copy(
+                            isTranslating = false,
+                            error = Screen1Error.TranslationFailed,
+                            translations = saved,
+                        )
                     }
                 }
         }

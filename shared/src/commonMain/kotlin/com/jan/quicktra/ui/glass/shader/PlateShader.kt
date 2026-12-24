@@ -8,8 +8,19 @@ package com.jan.quicktra.ui.glass.shader
  * and only the edge it lies on makes it narrow, bends it and lets it run out.
  */
 internal const val PLATE_SHADER = SCENE_SOURCE + """
-uniform float2 center;
-uniform float2 halfSize;
+// The outline is that of two shapes, which are the same for an ordinary plate.
+uniform float2 centerA;
+uniform float2 halfSizeA;
+uniform float2 centerB;
+uniform float2 halfSizeB;
+// How far apart the two still flow into each other. 0 keeps them separate.
+uniform float bridge;
+// The plate that each shape reflects light as, and how gradually one passes into the other.
+uniform float2 plateCenterA;
+uniform float2 plateHalfSizeA;
+uniform float2 plateCenterB;
+uniform float2 plateHalfSizeB;
+uniform float blend;
 uniform float cornerRadius;
 uniform float edgeWidth;
 uniform float onePoint;
@@ -38,14 +49,26 @@ float around(float lean, float target, float width, float pixel) {
     return 1.0 - smoothstep(width - soft, width + soft, abs(lean - target));
 }
 
-half4 main(float2 coord) {
-    // --- Shape ---
-    float2 p = coord - center;
+// Distance to the outline of a rounded box, negative inside, and in yz the direction outwards. That
+// is 0 on the face, where no edge is nearest.
+float3 box(float2 p, float2 halfSize) {
     float2 fromCorner = abs(p) - (halfSize - cornerRadius);
     float2 beyond = max(fromCorner, 0.0);
     float beyondLength = length(beyond);
-    // Distance to the outline, negative inside.
     float d = beyondLength + min(max(fromCorner.x, fromCorner.y), 0.0) - cornerRadius;
+    return float3(d, beyondLength > 0.001 ? sign(p) * beyond / beyondLength : float2(0.0));
+}
+
+half4 main(float2 coord) {
+    // --- Shape ---
+    float3 a = box(coord - centerA, halfSizeA);
+    float3 b = box(coord - centerB, halfSizeB);
+    // A smooth union: near both shapes, the outline swells into a neck between them.
+    float reachAcross = max(bridge, 0.001);
+    float near = max(reachAcross - abs(a.x - b.x), 0.0) / reachAcross;
+    // Distance to the outline, negative inside.
+    float d = min(a.x, b.x) - near * near * reachAcross * 0.25;
+    float2 outwards = mix(a.yz, b.yz, a.x < b.x ? 0.5 * near : 1.0 - 0.5 * near);
     // Nothing outside the plate is painted.
     float coverage = clamp(0.5 - d, 0.0, 1.0);
     if (coverage <= 0.0) {
@@ -53,6 +76,10 @@ half4 main(float2 coord) {
     }
 
     // --- Light on the plate ---
+    float share = clamp(0.5 + 0.5 * (a.x - b.x) / max(blend, 0.001), 0.0, 1.0);
+    float2 center = mix(plateCenterA, plateCenterB, share);
+    float2 halfSize = mix(plateHalfSizeA, plateHalfSizeB, share);
+    float2 p = coord - center;
     float2 toLight = light - center;
     // Length 0 with the light right behind the plate, near 1 with the light far to one side.
     float2 across = toLight / sqrt(dot(toLight, toLight) + lightDepth * lightDepth);
@@ -64,7 +91,8 @@ half4 main(float2 coord) {
 
     // Directions outwards: of an oval filling the plate, and of the nearest edge.
     float2 oval = normalize(p / (halfSize * halfSize) + float2(0.0, 0.000001));
-    float2 side = beyondLength > 0.001 ? sign(p) * beyond / beyondLength : oval;
+    float outwardsLength = length(outwards);
+    float2 side = outwardsLength > 0.001 ? outwards / outwardsLength : oval;
     // Reflections turn more gradually than the outline, so that they run on into the round corners.
     float2 turning = normalize(mix(side, oval, 0.6));
 

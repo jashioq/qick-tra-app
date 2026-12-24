@@ -3,6 +3,9 @@ package com.jan.quicktra.ui.glass
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
@@ -10,6 +13,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jan.quicktra.ui.glass.shader.PLATE_SHADER
 import com.jan.quicktra.ui.glass.shader.PlatformShader
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** How a [glassPlate] looks. Change the defaults here to restyle all of them. */
 @Immutable
@@ -63,14 +68,96 @@ private class GlassPlateNode(
         // An edge wider than the corners would crease where two sides meet.
         val edgeWidth = minOf(style.edgeWidth.toPx(), radius).coerceAtLeast(1f)
 
-        shader.setUniform("center", topLeft.x + size.width / 2f, topLeft.y + size.height / 2f)
-        shader.setUniform("halfSize", size.width / 2f, size.height / 2f)
-        shader.setUniform("cornerRadius", radius)
-        shader.setUniform("edgeWidth", edgeWidth)
-        shader.setUniform("onePoint", density)
-        shader.setUniform("shine", style.shine)
-        shader.setUniform("minBrightening", style.minBrightening)
-        shader.setUniform("maxBrightening", style.maxBrightening)
-        shader.setUniform("minReflection", style.minReflection)
+        val whole = Rect(topLeft, size)
+        shader.setPlate("A", outline = whole, plate = whole)
+        shader.setPlate("B", outline = whole, plate = whole)
+        shader.setUniform("bridge", 0f)
+        shader.setUniform("blend", 0f)
+        setLook(shader, radius, edgeWidth, style)
     }
+}
+
+/**
+ * Two plates next to each other, a pill and at its end a circle, that melt into a single pill. Like
+ * [glassPlate] it only draws, and nothing in it is laid out again while they melt.
+ *
+ * @param gap between the two while they are apart.
+ * @param melt 0 is two plates, 1 is one. Only read while drawing.
+ */
+fun Modifier.meltingPlates(
+    gap: Dp,
+    melt: () -> Float,
+    style: GlassPlateStyle = GlassPlateStyle(),
+): Modifier = this then MeltingPlatesElement(gap, melt, style)
+
+private data class MeltingPlatesElement(
+    val gap: Dp,
+    val melt: () -> Float,
+    val style: GlassPlateStyle,
+) : ModifierNodeElement<MeltingPlatesNode>() {
+    override fun create() = MeltingPlatesNode(gap, melt, style)
+
+    override fun update(node: MeltingPlatesNode) {
+        node.gap = gap
+        node.melt = melt
+        node.style = style
+        node.invalidateDraw()
+    }
+}
+
+// How far the two reach out for each other halfway, as a share of their height.
+private const val MELT_BRIDGE = 0.8f
+
+private class MeltingPlatesNode(
+    var gap: Dp,
+    var melt: () -> Float,
+    var style: GlassPlateStyle,
+) : SceneDrawNode(PLATE_SHADER) {
+
+    override fun DrawScope.setUniforms(shader: PlatformShader, topLeft: Offset) {
+        val melt = melt()
+        val height = size.height
+        val radius = height / 2f
+        val whole = Rect(topLeft, size)
+        val circle = Rect(Offset(whole.right - height, whole.top), Size(height, height))
+        val pill = whole.copy(right = circle.left - gap.toPx())
+        // They end up overlapping by a full circle, which leaves no notch between them.
+        val growth = melt * (gap.toPx() + height) / 2f
+
+        shader.setPlate(
+            name = "A",
+            outline = pill.copy(right = pill.right + growth),
+            plate = lerp(pill, whole, melt),
+        )
+        shader.setPlate(
+            name = "B",
+            outline = circle.copy(left = circle.left - growth),
+            plate = lerp(circle, whole, melt),
+        )
+        shader.setUniform("bridge", sin(PI.toFloat() * melt) * height * MELT_BRIDGE)
+        shader.setUniform("blend", melt * height)
+        setLook(shader, radius, minOf(style.edgeWidth.toPx(), radius).coerceAtLeast(1f), style)
+    }
+}
+
+private fun PlatformShader.setPlate(name: String, outline: Rect, plate: Rect) {
+    setUniform("center$name", outline.center.x, outline.center.y)
+    setUniform("halfSize$name", outline.width / 2f, outline.height / 2f)
+    setUniform("plateCenter$name", plate.center.x, plate.center.y)
+    setUniform("plateHalfSize$name", plate.width / 2f, plate.height / 2f)
+}
+
+private fun DrawScope.setLook(
+    shader: PlatformShader,
+    cornerRadius: Float,
+    edgeWidth: Float,
+    style: GlassPlateStyle,
+) {
+    shader.setUniform("cornerRadius", cornerRadius)
+    shader.setUniform("edgeWidth", edgeWidth)
+    shader.setUniform("onePoint", density)
+    shader.setUniform("shine", style.shine)
+    shader.setUniform("minBrightening", style.minBrightening)
+    shader.setUniform("maxBrightening", style.maxBrightening)
+    shader.setUniform("minReflection", style.minReflection)
 }

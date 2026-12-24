@@ -82,6 +82,36 @@ class Screen1ViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun savedTranslationIsHeldBackUntilTheRequestIsDone() = runTest {
+        repository.translate("saved", "en")
+        type("hai")
+        runCurrent()
+        click()
+        runCurrent()
+
+        // Saved, but not returned yet.
+        repository.translations.value = repository.translations.value.let { listOf(it[0].copy(id = 9)) + it }
+        runCurrent()
+
+        assertEquals(listOf(1L), state.translations.map { it.id })
+    }
+
+    @Test
+    fun staysBusyUntilTheNewTranslationIsShown() = runTest {
+        type("hai")
+        click()
+        advance(FakeTranslationRepository.DURATION_MILLIS)
+        type("iie")
+        assertEquals(state.translations.first().id, state.newTranslationId)
+        assertFalse(state.canTranslate)
+
+        viewModel.onAction(Screen1Action.NewTranslationShown)
+
+        assertNull(state.newTranslationId)
+        assertTrue(state.canTranslate)
+    }
+
+    @Test
     fun clickWhileTranslatingIsIgnored() = runTest {
         type("hai")
         click()
@@ -89,17 +119,6 @@ class Screen1ViewModelTest : MainDispatcherTest() {
         advance(FakeTranslationRepository.DURATION_MILLIS)
 
         assertEquals(1, repository.requests.size)
-    }
-
-    @Test
-    fun textTypedWhileTranslatingIsKept() = runTest {
-        type("hai")
-        click()
-        runCurrent()
-        type("iie")
-        advance(FakeTranslationRepository.DURATION_MILLIS)
-
-        assertEquals("iie", state.text)
     }
 
     @Test
@@ -135,6 +154,7 @@ class Screen1ViewModelTest : MainDispatcherTest() {
         type("hai")
         click()
         advance(4_000)
+        viewModel.onAction(Screen1Action.NewTranslationShown)
         type("iie")
         click()
 

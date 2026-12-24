@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -20,6 +21,16 @@ private const val MARGIN = 0.12f
 @Composable
 fun EtchedText(
     text: String,
+    fontSize: TextUnit,
+    modifier: Modifier = Modifier,
+    weight: FontWeight = FontWeight.Bold,
+    style: EtchStyle = EtchStyle(),
+) = EtchedText(AnnotatedString(text), fontSize, modifier, weight, style)
+
+/** The same for text with spans. Of their colors, only the alpha counts. */
+@Composable
+fun EtchedText(
+    text: AnnotatedString,
     fontSize: TextUnit,
     modifier: Modifier = Modifier,
     weight: FontWeight = FontWeight.Bold,

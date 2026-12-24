@@ -38,6 +38,8 @@ There is no use-case layer by default: ViewModels call repositories directly (se
 | `FrostedBackground()` | The frosted sheet with the light behind it. Goes first on a screen |
 | `Modifier.glassPlate(cornerRadius, style)` | Makes any component a raised plate of glass |
 | `GlassButton(onClick, enabled, cornerRadius, style)` | A plate that can be clicked, with its content in the center |
+| `Modifier.glassClickable(enabled, onClick)` | Only the click of a `GlassButton`, for a plate drawn by something else |
+| `Modifier.meltingPlates(gap, melt)` | A pill and a circle that melt into one pill as `melt` goes from 0 to 1 |
 | `Modifier.etched(scale, style, live)` | Cuts any content into the glass instead of drawing it. `live` is for text fields |
 | `EtchedText`, `EtchedIcon` | Text and icons that are etched |
 | `LightState` | The light: position, color, brightness, radius, depth and target |
@@ -86,6 +88,18 @@ All other properties can be set at any time too, except where an effect in `App(
 `OrbitingLightEffect` sets the position on every frame, `DriftingColorEffect` sets the color, and
 `SpotlightEffect` sets the brightness and radius when the target comes or goes. `LightOrbit`,
 `ColorDrift` and `Spotlight` hold their settings.
+
+### Revealing a translation
+
+`Screen1Animation` runs the steps from the click to the finished list, and has their durations at the
+top. Two things keep plates from jumping or overlapping:
+
+* The new translation is the first item of the list from the moment it replaces the melted bar. It
+  only grows and moves from there, and is never swapped again.
+* `BarAndList` places the bar and the list from one shared value.
+
+The ViewModel stays busy until the screen reports `NewTranslationShown`. `Screen1AnimationTest`
+measures the plates in the rendered frames.
 
 ### Limits
 
