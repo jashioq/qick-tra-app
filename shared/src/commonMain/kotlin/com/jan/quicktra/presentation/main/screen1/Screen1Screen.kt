@@ -14,10 +14,10 @@ fun Screen1Screen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val light = LocalGlassScene.current.light
 
-    DisposableEffect(state.litPlate, light) {
-        light.target = state.litPlate
+    DisposableEffect(state.isTranslating, light) {
+        light.isLoading = state.isTranslating
         // Leaving the screen lets the light go.
-        onDispose { light.target = null }
+        onDispose { light.isLoading = false }
     }
 
     Screen1Content(

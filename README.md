@@ -42,10 +42,10 @@ There is no use-case layer by default: ViewModels call repositories directly (se
 | `Modifier.meltingPlates(gap, melt)` | A pill and a circle that melt into one pill as `melt` goes from 0 to 1 |
 | `Modifier.etched(scale, style, live)` | Cuts any content into the glass instead of drawing it. `live` is for text fields |
 | `EtchedText`, `EtchedIcon` | Text and icons that are etched |
-| `LightState` | The light: position, color, brightness, radius, depth and target |
-| `OrbitingLightEffect(light, orbit)` | Moves the light around along the edges, or to its target and back |
-| `SpotlightEffect(light, spotlight)` | Brightens the light while it has a target |
-| `DriftingColorEffect(light, drift)` | Drifts the light through random colors |
+| `LightState` | The light: position, color, brightness, radius, depth, target and whether it is loading |
+| `OrbitingLightEffect(light, orbit)` | Moves the light around along the edges, to its target and back, or in a circle while loading |
+| `SpotlightEffect(light, spotlight)` | Brightens the light while it has a target or is loading |
+| `DriftingColorEffect(light, drift)` | Drifts the light through random colors, faster while loading |
 
 ```kotlin
 Box(Modifier.fillMaxSize()) {
@@ -71,22 +71,25 @@ Row(Modifier.etched(scale = 24.dp)) { /* anything with a transparent background 
 
 ### Controlling the light
 
-Screens get the light from the scene. Set a `target` to take it somewhere. The effects in `App()`
-glide it there, brighten it, and bring it back once the target is null. Screen1 does this to keep
-the light on the translate button for 5 seconds after a click:
+Screens get the light from the scene, and the effects in `App()` act on two of its properties:
+
+* `isLoading` shows that something is being waited for: the light speeds up in a circle around the
+  center, gets brighter and changes color faster. Screen1 sets it while a translation is being made.
+* `target` takes the light somewhere and keeps it there, brighter, until it is null again. It is a
+  fraction of the scene, such as `Offset(0.2f, 0.8f)`. No screen uses it at the moment.
 
 ```kotlin
 val light = LocalGlassScene.current.light
 
-DisposableEffect(state.litPlate, light) {
-    light.target = state.litPlate // a fraction of the scene, such as Offset(0.2f, 0.8f)
-    onDispose { light.target = null }
+DisposableEffect(state.isTranslating, light) {
+    light.isLoading = state.isTranslating
+    onDispose { light.isLoading = false }
 }
 ```
 
 All other properties can be set at any time too, except where an effect in `App()` already does:
 `OrbitingLightEffect` sets the position on every frame, `DriftingColorEffect` sets the color, and
-`SpotlightEffect` sets the brightness and radius when the target comes or goes. `LightOrbit`,
+`SpotlightEffect` sets the brightness and radius when the target or the loading starts or ends. `LightOrbit`,
 `ColorDrift` and `Spotlight` hold their settings.
 
 ### Revealing a translation

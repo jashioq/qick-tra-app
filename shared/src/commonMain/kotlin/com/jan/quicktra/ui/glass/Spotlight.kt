@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
-/** How [SpotlightEffect] changes the light while it has a [LightState.target]. */
+/** How [SpotlightEffect] changes the light while it has a [LightState.target] or is loading. */
 @Immutable
 data class Spotlight(
     /** The sheet gets no brighter above 2.5. Below that, a wider [radius] adds to the effect. */
@@ -22,17 +22,17 @@ data class Spotlight(
 )
 
 /**
- * Makes the [light] brighter and wider while it has a [LightState.target]. Afterwards it goes back to
- * what it was when this effect started.
+ * Makes the [light] brighter and wider while it has a [LightState.target] or [LightState.isLoading].
+ * Afterwards it goes back to what it was when this effect started.
  *
  * Put it where the light is created, not on a screen, so that the light also dims when the screen
- * that set the target goes away.
+ * that asked for it goes away.
  */
 @Composable
 fun SpotlightEffect(light: LightState, spotlight: Spotlight = Spotlight()) {
     val normalBrightness = remember(light) { light.brightness }
     val normalRadius = remember(light) { light.radius }
-    val bright = light.target != null
+    val bright = light.target != null || light.isLoading
 
     LaunchedEffect(light, spotlight, bright) {
         val millis = if (bright) spotlight.brightenMillis else spotlight.dimMillis

@@ -37,7 +37,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -78,7 +77,6 @@ private val BAR_HEIGHT = 56.dp
 private val PLATE_GAP = 12.dp
 private val SIDE_PADDING = 24.dp
 private val TOP_PADDING = 16.dp
-private val DOT_SIZE = 16.dp
 private const val ERROR_MILLIS = 500
 
 @Composable
@@ -181,8 +179,8 @@ private fun TranslateBar(
             Box(
                 modifier = Modifier
                     .size(BAR_HEIGHT)
-                    .glassClickable(enabled = state.canTranslate) { center ->
-                        onAction(Screen1Action.TranslateClicked(center))
+                    .glassClickable(enabled = state.canTranslate) {
+                        onAction(Screen1Action.TranslateClicked)
                     },
                 contentAlignment = Alignment.Center,
             ) {
@@ -194,7 +192,6 @@ private fun TranslateBar(
                 )
             }
         }
-        EtchedDot(isVisible = { animation.isDotVisible })
     }
 }
 
@@ -266,7 +263,7 @@ private fun TranslationList(
 /**
  * A plate as wide as the screen allows and as high as its etched [text] needs.
  *
- * @param reveal lets it start out like the melted bar, with a dot, and take in the text from there.
+ * @param reveal lets it start out like the melted bar, and take in the text from there.
  */
 @Composable
 private fun TextPlate(
@@ -286,11 +283,6 @@ private fun TextPlate(
             fontSize = fontSize,
             modifier = Modifier.padding(horizontal = SIDE_PADDING, vertical = 16.dp),
         )
-        if (reveal != null) {
-            Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
-                EtchedDot(isVisible = { reveal.isDotVisible })
-            }
-        }
     }
 }
 
@@ -319,17 +311,6 @@ private fun typed(text: String, progress: Float): AnnotatedString {
             if (alpha < 1f) addStyle(SpanStyle(Color.White.copy(alpha = alpha)), start, end)
         }
     }
-}
-
-@Composable
-private fun EtchedDot(isVisible: () -> Boolean, modifier: Modifier = Modifier) {
-    Spacer(
-        modifier
-            .etched(scale = DOT_SIZE)
-            .padding(DOT_SIZE / 4)
-            .size(DOT_SIZE)
-            .drawBehind { if (isVisible()) drawCircle(Color.White) },
-    )
 }
 
 @Composable

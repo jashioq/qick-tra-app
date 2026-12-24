@@ -1,6 +1,5 @@
 package com.jan.quicktra.presentation.main
 
-import androidx.compose.ui.geometry.Offset
 import com.jan.quicktra.fake.FakeTranslationRepository
 import com.jan.quicktra.presentation.MainDispatcherTest
 import com.jan.quicktra.presentation.main.screen1.Screen1Action
@@ -23,12 +22,9 @@ class Screen1ViewModelTest : MainDispatcherTest() {
     private val repository = FakeTranslationRepository()
     private val viewModel by lazy { Screen1ViewModel(repository) }
 
-    private val plate = Offset(0.5f, 0.2f)
-
     private fun type(text: String) = viewModel.onAction(Screen1Action.TextChanged(text))
 
-    private fun click(center: Offset = plate) =
-        viewModel.onAction(Screen1Action.TranslateClicked(center))
+    private fun click() = viewModel.onAction(Screen1Action.TranslateClicked)
 
     private fun TestScope.advance(millis: Long) {
         advanceTimeBy(millis)
@@ -62,7 +58,6 @@ class Screen1ViewModelTest : MainDispatcherTest() {
         runCurrent()
 
         assertTrue(repository.requests.isEmpty())
-        assertNull(state.litPlate)
     }
 
     @Test
@@ -136,31 +131,5 @@ class Screen1ViewModelTest : MainDispatcherTest() {
         assertNull(state.error)
         advance(FakeTranslationRepository.DURATION_MILLIS)
         assertEquals(listOf("HAI"), state.translations.map { it.phrase })
-    }
-
-    @Test
-    fun aClickLightsUpThePlateForFiveSeconds() = runTest {
-        type("hai")
-        click()
-
-        advance(4_999)
-        assertEquals(plate, state.litPlate)
-        advance(1)
-        assertNull(state.litPlate)
-    }
-
-    @Test
-    fun anotherClickStartsTheTimeOver() = runTest {
-        type("hai")
-        click()
-        advance(4_000)
-        viewModel.onAction(Screen1Action.NewTranslationShown)
-        type("iie")
-        click()
-
-        advance(4_999)
-        assertEquals(plate, state.litPlate)
-        advance(1)
-        assertNull(state.litPlate)
     }
 }

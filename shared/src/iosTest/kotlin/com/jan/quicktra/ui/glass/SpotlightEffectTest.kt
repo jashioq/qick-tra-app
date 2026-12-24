@@ -9,7 +9,18 @@ import kotlin.test.assertEquals
 class SpotlightEffectTest {
 
     @Test
-    fun brightensWhileThereIsATargetAndThenGoesBack() {
+    fun brightensWhileThereIsATargetAndThenGoesBack() = brightensWhile(
+        start = { it.target = Offset(0.5f, 0.5f) },
+        stop = { it.target = null },
+    )
+
+    @Test
+    fun brightensWhileLoadingAndThenGoesBack() = brightensWhile(
+        start = { it.isLoading = true },
+        stop = { it.isLoading = false },
+    )
+
+    private fun brightensWhile(start: (LightState) -> Unit, stop: (LightState) -> Unit) {
         val light = LightState(brightness = 0.7f, radius = 400.dp)
         val spotlight = Spotlight(brightness = 1.5f, radius = 600.dp)
         val scene = ImageComposeScene(10, 10) { SpotlightEffect(light, spotlight) }
@@ -20,12 +31,12 @@ class SpotlightEffectTest {
         }
         try {
             run(millis = 100)
-            light.target = Offset(0.5f, 0.5f)
+            start(light)
             run(millis = 500)
             assertEquals(1.5f, light.brightness)
             assertEquals(600.dp, light.radius)
 
-            light.target = null
+            stop(light)
             run(millis = 1_800)
             assertEquals(0.7f, light.brightness)
             assertEquals(400.dp, light.radius)

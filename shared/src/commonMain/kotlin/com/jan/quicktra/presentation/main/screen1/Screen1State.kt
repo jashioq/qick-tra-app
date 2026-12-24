@@ -1,6 +1,5 @@
 package com.jan.quicktra.presentation.main.screen1
 
-import androidx.compose.ui.geometry.Offset
 import com.jan.quicktra.domain.model.Translation
 
 data class Screen1State(
@@ -11,8 +10,6 @@ data class Screen1State(
     val translations: List<Translation> = emptyList(),
     /** The translation that has just arrived and is still being revealed. */
     val newTranslationId: Long? = null,
-    /** Center of the plate the light is on, as a fraction of the glass scene. Null: on its own way. */
-    val litPlate: Offset? = null,
 ) {
     /** From the click until the new translation is revealed. */
     val isBusy: Boolean get() = isTranslating || newTranslationId != null

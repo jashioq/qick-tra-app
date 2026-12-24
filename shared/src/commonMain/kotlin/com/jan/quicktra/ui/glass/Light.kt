@@ -50,6 +50,13 @@ class LightState(
      * it does nothing.
      */
     var target: Offset? by mutableStateOf(null)
+
+    /**
+     * True while the user waits for something. [OrbitingLightEffect] then speeds the light up in a
+     * circle around the center of the scene, [SpotlightEffect] brightens it and
+     * [DriftingColorEffect] changes its color faster. It goes before a [target].
+     */
+    var isLoading by mutableStateOf(false)
 }
 
 /** Remembers a light that starts with these values. Change it through the returned state. */

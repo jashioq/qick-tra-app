@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -80,6 +81,40 @@ class LightOrbiterTest {
         val steps = points.zipWithNext { a, b -> b - a }
         val turns = steps.zipWithNext { a, b -> (b - a).getDistance() }
         // Pixels per frame. At most the pull of the spring over the longest way across the scene.
+        assertTrue(steps.maxOf { it.getDistance() } < 30f, "${steps.maxOf { it.getDistance() }}")
+        assertTrue(turns.max() < 900f * 16f * FRAME * FRAME * 1.5f, "${turns.max()}")
+    }
+
+    @Test
+    fun loadingSpeedsUpInACircleAroundTheCenter() {
+        run(5f)
+        light.isLoading = true
+        val speeds = run(6f).zipWithNext { a, b -> (b - a).getDistance() }
+        val circle = run(2 * orbit.loadingSecondsPerRound)
+
+        // As wide as the scene.
+        assertTrue(circle.all { abs((it - Offset(200f, 400f)).getDistance() - 200f) < 0.1f })
+        assertEquals(0f, circle.minOf { it.x }, 1f)
+        assertEquals(400f, circle.maxOf { it.x }, 1f)
+        val fullSpeed = 2f * PI.toFloat() * 200f / orbit.loadingSecondsPerRound * FRAME
+        assertEquals(fullSpeed, speeds.last(), 0.1f)
+        assertTrue(speeds.first() < fullSpeed / 4f, "starts at ${speeds.first()}")
+
+        light.isLoading = false
+        run(4f)
+        assertTrue(offPath(pixels()) < 0.1f)
+    }
+
+    @Test
+    fun loadingNeverSnaps() {
+        val points = run(3f).toMutableList()
+        listOf(true, false, true, false).forEach {
+            light.isLoading = it
+            points += run(0.7f)
+        }
+
+        val steps = points.zipWithNext { a, b -> b - a }
+        val turns = steps.zipWithNext { a, b -> (b - a).getDistance() }
         assertTrue(steps.maxOf { it.getDistance() } < 30f, "${steps.maxOf { it.getDistance() }}")
         assertTrue(turns.max() < 900f * 16f * FRAME * FRAME * 1.5f, "${turns.max()}")
     }
