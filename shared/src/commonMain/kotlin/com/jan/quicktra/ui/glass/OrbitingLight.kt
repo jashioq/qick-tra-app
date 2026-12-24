@@ -27,12 +27,15 @@ private const val MAX_STEP_SECONDS = 0.1f
 /** The path [OrbitingLightEffect] moves the light on: around the scene, along its edges. */
 @Immutable
 data class LightOrbit(
-    /** How far inside the edges of the scene the path runs. */
-    val inset: Dp = 16.dp,
-    /** Radius of the path's corners. The default runs parallel to the corners of a recent iPhone. */
-    val cornerRadius: Dp = 46.dp,
+    /** How far inside the edges of the scene the path runs, as a share of the scene's width. */
+    val inset: Float = 0.1f,
+    /**
+     * Radius of the path's corners. The default is much rounder than the corners of an iPhone, but
+     * leaves a straight part between them. At half the width of the path they would meet.
+     */
+    val cornerRadius: Dp = 110.dp,
     /** Seconds for one round. Smaller is faster. */
-    val secondsPerRound: Float = 20f,
+    val secondsPerRound: Float = 10f,
     /**
      * How eagerly the light goes to a [LightState.target] and back. Its speed is in proportion
      * to how far it still has to go. At 4 it needs a bit over a second, at 8 half of that.
@@ -41,7 +44,7 @@ data class LightOrbit(
     /** Diameter of the circle it runs in while [LightState.isLoading], as a share of the width. */
     val loadingWidth: Float = 1f,
     /** Seconds for one round of that circle at full speed. */
-    val loadingSecondsPerRound: Float = 1.4f,
+    val loadingSecondsPerRound: Float = 1.8f,
     /** How quickly it gets to full speed. At 5 it is almost there after 0.6 seconds. */
     val loadingSpeedUp: Float = 5f,
 )
@@ -102,7 +105,7 @@ internal class LightOrbiter(
         if (seconds <= 0f || scene.isEmpty()) return
 
         val path = Rect(Offset.Zero, scene)
-            .deflate(with(density) { orbit.inset.toPx() }.coerceAtMost(scene.minDimension / 2f))
+            .deflate((orbit.inset * scene.width).coerceAtMost(scene.minDimension / 2f))
         val radius = with(density) { orbit.cornerRadius.toPx() }
         val start = pointOnRoundedRect(path, radius, round)
         round = (round + seconds / orbit.secondsPerRound) % 1f

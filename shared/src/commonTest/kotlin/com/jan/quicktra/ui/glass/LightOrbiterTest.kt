@@ -16,7 +16,7 @@ private const val FRAME = 1f / 60f
 class LightOrbiterTest {
 
     private val scene = Size(400f, 800f)
-    private val orbit = LightOrbit(inset = 20.dp, cornerRadius = 40.dp, secondsPerRound = 20f)
+    private val orbit = LightOrbit(inset = 0.05f, cornerRadius = 40.dp, secondsPerRound = 20f)
     private val path = Rect(20f, 20f, 380f, 780f)
 
     private val light = LightState(position = Offset(0.5f, 0.5f))

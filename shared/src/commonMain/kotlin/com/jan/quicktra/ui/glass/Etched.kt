@@ -47,6 +47,8 @@ data class EtchStyle(
     val texture: Float = 0.57f,
     /** How thick the glass behind the cut is: sets how far its shadow falls. */
     val thickness: Float = 1.15f,
+    /** How much it glows in the color of the light, even with no light near it. */
+    val emission: Float = 0f,
 )
 
 /**
@@ -102,8 +104,8 @@ private class EtchedNode(
 
     override val showsContent get() = false
 
-    // The halo and the shadow reach outside the shape.
-    override fun DrawScope.bleed() = scale.toPx() * 0.3f
+    // The halo and the shadow reach outside the shape, and the glow further still.
+    override fun DrawScope.bleed() = scale.toPx() * if (style.emission > 0f) 0.8f else 0.3f
 
     override fun ContentDrawScope.prepare(shader: PlatformShader) {
         // Shows nothing, but brings the mask up to date if the content has changed.
@@ -124,6 +126,7 @@ private class EtchedNode(
         shader.setUniform("pale", style.pale)
         shader.setUniform("texture", style.texture)
         shader.setUniform("thickness", style.thickness)
+        shader.setUniform("emission", style.emission)
         shader.setUniform("onePoint", density)
         shader.setUniform("shapeSize", scale.toPx())
     }

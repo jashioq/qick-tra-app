@@ -21,6 +21,7 @@ uniform float glow;
 uniform float pale;
 uniform float texture;
 uniform float thickness;
+uniform float emission;
 
 // How much brighter than the sheet the face of a plate is. It goes with the default brightening in
 // GlassPlateStyle. The etching does not notice when a single plate has another one.
@@ -90,7 +91,17 @@ half4 main(float2 coord) {
     }
     halo /= 14.0 * 0.7;
     shadow /= 14.0;
-    if (hollow + halo + shadow <= 0.002) {
+    // What it gives off itself reaches further.
+    float aura = 0.0;
+    if (emission > 0.0) {
+        for (int i = 0; i < 32; i++) {
+            float2 offset = spiral(float(i), 32.0, turn);
+            float fade = 1.0 - dot(offset, offset);
+            aura += cut(coord + offset * shapeSize * 0.75) * fade * fade;
+        }
+        aura /= 32.0 / 3.0;
+    }
+    if (hollow + halo + shadow + aura <= 0.002) {
         return half4(0.0);
     }
 
@@ -129,6 +140,11 @@ half4 main(float2 coord) {
     float outside = 1.0 - body;
     coverage += (1.0 - coverage) * shadow * outside * min(thickness, 1.0) * 0.45;
     color += tone * halo * glow * (level * 0.35 + 0.2 * flare) * (0.4 + 0.6 * outside);
+
+    // Its own light doesn't depend on the light behind it. White hot in the cut, colored around it.
+    float3 own = mix(lightColor, float3(1.0), 0.75) * body * 0.9
+        + mix(lightColor, float3(1.0), 0.15) * aura * outside * 0.9;
+    color += (1.0 - clamp(color, 0.0, 1.0)) * clamp(own * emission, 0.0, 1.0);
 
     color = clamp(color + dither(coord) * coverage, 0.0, 1.0);
     coverage = max(coverage, max(color.r, max(color.g, color.b)) * 0.999);

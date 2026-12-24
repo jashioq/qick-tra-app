@@ -66,6 +66,7 @@ to restyle everything, or pass a style to change a single component:
 ```kotlin
 EtchedText("Play", 17.sp, style = EtchStyle(depth = 1f))
 Modifier.glassPlate(style = GlassPlateStyle(shine = 0.5f))
+EtchedText("Now", 17.sp, style = EtchStyle(emission = 1f)) // glows by itself
 Row(Modifier.etched(scale = 24.dp)) { /* anything with a transparent background */ }
 ```
 
@@ -99,7 +100,8 @@ top. Two things keep plates from jumping or overlapping:
 
 * The new translation is the first item of the list from the moment it replaces the melted bar. It
   only grows and moves from there, and is never swapped again.
-* `BarAndList` places the bar and the list from one shared value.
+* The bar is the first item of the same list, so it scrolls along. `Modifier.slidingIn` derives its
+  place and the space it takes from one shared value.
 
 The ViewModel stays busy until the screen reports `NewTranslationShown`. `Screen1AnimationTest`
 measures the plates in the rendered frames.

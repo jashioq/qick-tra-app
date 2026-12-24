@@ -10,16 +10,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -29,19 +29,18 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -52,9 +51,11 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.jan.quicktra.domain.model.Translation
+import com.jan.quicktra.ui.glass.EtchStyle
 import com.jan.quicktra.ui.glass.EtchedIcon
 import com.jan.quicktra.ui.glass.EtchedText
 import com.jan.quicktra.ui.glass.FrostedBackground
@@ -75,9 +76,14 @@ import quicktra.shared.generated.resources.screen1_translation_error
 
 private val BAR_HEIGHT = 56.dp
 private val PLATE_GAP = 12.dp
+private val BAR_GAP = 28.dp
 private val SIDE_PADDING = 24.dp
-private val TOP_PADDING = 16.dp
+private val EDGE_PADDING = 16.dp
+private val ICON_SIZE = 34.dp
 private const val ERROR_MILLIS = 500
+
+// Of the hint, and of the button while it can't be clicked.
+private const val DIM_GLOW = 0.3f
 
 @Composable
 fun Screen1Content(
@@ -104,50 +110,78 @@ fun Screen1Content(
 
     Box(modifier.fillMaxSize()) {
         FrostedBackground()
-        BarAndList(
-            barPosition = { animation.barPosition },
-            bar = {
-                TranslateBar(state, animation, onAction)
-                ErrorPlate(state.error)
-            },
-            list = { TranslationList(state, animation, listState) },
-        )
+        BarAndTranslations(state, animation, listState, onAction)
     }
 }
 
 /**
- * The [bar] with the [list] under it. Both move with [barPosition]: at 1 the bar is in its place, at
- * 0 it is above the screen and the list has moved up into its place. The bar always has the longer
- * way, so the two never touch.
+ * One list over the whole screen, with the bar as its first item. The insets are part of its
+ * content, so it can be seen under the system bars while it scrolls.
  */
 @Composable
-private fun BarAndList(
-    barPosition: () -> Float,
-    bar: @Composable () -> Unit,
-    list: @Composable () -> Unit,
+private fun BarAndTranslations(
+    state: Screen1State,
+    animation: Screen1Animation,
+    listState: LazyListState,
+    onAction: (Screen1Action) -> Unit,
 ) {
-    val insets = WindowInsets.safeDrawing
-    Layout(
-        contents = listOf({ Column { bar() } }, { Box { list() } }),
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-            .padding(horizontal = SIDE_PADDING),
-    ) { (bars, lists), constraints ->
-        val top = insets.getTop(this) + TOP_PADDING.roundToPx()
-        val position = barPosition()
+    val showsNew = animation.showsNewTranslation
+    // Until the bar has become one plate, there is no place for the new translation.
+    val translations = state.translations.filter { showsNew || it.id != state.newTranslationId }
 
-        val barPlaceable = bars.single().measure(constraints.copy(minHeight = 0))
-        val barTop = lerp(-barPlaceable.height, top, position)
-        val listTop = top + lerp(0, barPlaceable.height + PLATE_GAP.roundToPx(), position)
-        val listHeight = (constraints.maxHeight - listTop).coerceAtLeast(0)
-        val listPlaceable = lists.single().measure(Constraints.fixed(constraints.maxWidth, listHeight))
+    val insets = WindowInsets.safeDrawing.asPaddingValues()
+    val direction = LocalLayoutDirection.current
+    val top = insets.calculateTopPadding() + EDGE_PADDING
 
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            listPlaceable.place(0, listTop)
-            barPlaceable.place(0, barTop)
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = insets.calculateStartPadding(direction) + SIDE_PADDING,
+            top = top,
+            end = insets.calculateEndPadding(direction) + SIDE_PADDING,
+            // The last item brings a gap of its own.
+            bottom = insets.calculateBottomPadding() + EDGE_PADDING - PLATE_GAP,
+        ),
+        userScrollEnabled = !state.isBusy,
+    ) {
+        // The key keeps the list at the bar when the new translation comes in below it.
+        item(key = "bar") {
+            Column(Modifier.slidingIn(from = top, gap = BAR_GAP) { animation.barPosition }) {
+                TranslateBar(state, animation, onAction)
+                ErrorPlate(state.error)
+            }
+        }
+        items(translations, key = { it.id }) { translation ->
+            val reveal = animation.takeIf { translation.id == state.newTranslationId }
+            TextPlate(
+                text = translation.phrase,
+                fontSize = 26.sp,
+                // At first it is in the place of the bar, with the gap of the bar.
+                modifier = Modifier.gapBelow { lerp(BAR_GAP, PLATE_GAP, reveal?.growth ?: 1f) },
+                reveal = reveal,
+            )
         }
     }
+}
+
+/**
+ * Moves the bar with [position]. At 1 it is in its place, with a [gap] below it. At 0 it is above
+ * the screen, which is [from] further up, and takes no space, so what follows is in its place. The
+ * bar always has the longer way, so the two never touch.
+ */
+private fun Modifier.slidingIn(from: Dp, gap: Dp, position: () -> Float) =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val height = lerp(0, placeable.height + gap.roundToPx(), position())
+        layout(placeable.width, height) {
+            placeable.place(0, lerp(-from.roundToPx() - placeable.height, 0, position()))
+        }
+    }
+
+private fun Modifier.gapBelow(gap: () -> Dp) = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height + gap().roundToPx()) { placeable.place(0, 0) }
 }
 
 /** The input and the button. They melt into one plate while the translation is being made. */
@@ -157,7 +191,8 @@ private fun TranslateBar(
     animation: Screen1Animation,
     onAction: (Screen1Action) -> Unit,
 ) {
-    val iconAlpha by animateFloatAsState(if (state.text.isNotBlank()) 1f else 0.5f)
+    // Lights up once there is something to translate.
+    val iconGlow by animateFloatAsState(if (state.text.isNotBlank()) 1f else DIM_GLOW)
     // Gone by the time the two plates have met.
     val contentAlpha = { (1f - 2f * animation.melt).coerceAtLeast(0f) }
 
@@ -186,9 +221,13 @@ private fun TranslateBar(
             ) {
                 EtchedIcon(
                     icon = Screen1Icons.Play,
-                    size = 34.dp,
-                    modifier = Modifier.graphicsLayer { alpha = iconAlpha * contentAlpha() },
+                    size = ICON_SIZE,
+                    // The layer cuts off what is outside it, so the glow needs room in it.
+                    modifier = Modifier
+                        .graphicsLayer { alpha = contentAlpha() }
+                        .padding((BAR_HEIGHT - ICON_SIZE * 1.24f) / 2),
                     contentDescription = stringResource(Res.string.screen1_translate),
+                    style = EtchStyle(emission = iconGlow),
                 )
             }
         }
@@ -227,35 +266,6 @@ private fun ErrorPlate(error: Screen1Error?) {
         layout(constraints.maxWidth, height) {
             platePlaceable.place(0, gap)
             textPlaceable.place(0, gap)
-        }
-    }
-}
-
-@Composable
-private fun TranslationList(
-    state: Screen1State,
-    animation: Screen1Animation,
-    listState: LazyListState,
-) {
-    val showsNew = animation.showsNewTranslation
-    // Until the bar has become one plate, there is no place for the new translation.
-    val translations = state.translations.filter { showsNew || it.id != state.newTranslationId }
-
-    // Without this, the list would stay on the item that was first before.
-    SideEffect { if (showsNew && state.newTranslationId != null) listState.requestScrollToItem(0) }
-
-    LazyColumn(
-        state = listState,
-        contentPadding = PaddingValues(bottom = TOP_PADDING),
-        verticalArrangement = Arrangement.spacedBy(PLATE_GAP),
-        userScrollEnabled = !state.isBusy,
-    ) {
-        items(translations, key = { it.id }) { translation ->
-            TextPlate(
-                text = translation.phrase,
-                fontSize = 26.sp,
-                reveal = animation.takeIf { translation.id == state.newTranslationId },
-            )
         }
     }
 }
@@ -344,11 +354,12 @@ private fun PhraseInput(
                     EtchedText(
                         text = stringResource(Res.string.screen1_input_hint),
                         fontSize = fontSize,
-                        modifier = Modifier.alpha(0.5f),
+                        style = EtchStyle(emission = DIM_GLOW),
                     )
                 }
                 // The padding matches EtchedText and keeps the cursor off the edge of the mask.
-                Box(Modifier.etched(scale = 20.dp, live = true).padding(2.4.dp)) { field() }
+                val etching = Modifier.etched(20.dp, EtchStyle(emission = 1f), live = true)
+                Box(etching.padding(2.4.dp)) { field() }
             }
         },
     )

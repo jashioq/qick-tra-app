@@ -31,9 +31,9 @@ data class ColorDrift(
     val hueSteps: ClosedFloatingPointRange<Float> = 50f..130f,
     val saturation: Float = 1f,
     /** Seconds from one random color to the next. Smaller is faster. */
-    val secondsPerColor: Float = 5f,
+    val secondsPerColor: Float = 6.5f,
     /** The same while [LightState.isLoading]. */
-    val loadingSecondsPerColor: Float = 0.35f,
+    val loadingSecondsPerColor: Float = 0.5f,
 )
 
 // How quickly the drift gets faster and slower. At 5 it is almost there after 0.6 seconds.

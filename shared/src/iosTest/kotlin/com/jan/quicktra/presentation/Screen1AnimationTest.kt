@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.jan.quicktra.domain.model.Translation
@@ -108,6 +109,26 @@ class Screen1AnimationTest {
         assertEquals(before, plates)
     }
 
+    @Test
+    fun theBarScrollsWithTheList() {
+        state = state.copy(translations = List(9) { translation(id = 9L - it, phrase = "古い") })
+        run(millis = 250)
+        val before = plates
+
+        scene.sendPointerEvent(
+            eventType = PointerEventType.Scroll,
+            position = Offset(WIDTH / 2f, HEIGHT / 2f),
+            scrollDelta = Offset(0f, 0.5f),
+        )
+        // A step of the wheel is a jump.
+        run(millis = 1_000, mayJump = true)
+
+        val moved = before.first().last - plates.first().last
+        assertTrue(moved > 0, "$before -> $plates")
+        // The second plate is the first translation.
+        assertEquals(moved, before[1].last - plates[1].last, "$before -> $plates")
+    }
+
     private fun reply(phrase: String) {
         state = state.copy(
             text = "",
@@ -119,12 +140,12 @@ class Screen1AnimationTest {
 
     private var plates = emptyList<IntRange>()
 
-    private fun run(millis: Int) = repeat(millis / FRAME_MILLIS) {
+    private fun run(millis: Int, mayJump: Boolean = false) = repeat(millis / FRAME_MILLIS) {
         val image = scene.render(time)
         time += FRAME_MILLIS * 1_000_000L
         val now = platesIn(image.pixels())
         // The first frames only find out where everything is.
-        if (plates.isNotEmpty() && time > 160_000_000L) checkStep(plates, now)
+        if (!mayJump && plates.isNotEmpty() && time > 160_000_000L) checkStep(plates, now)
         plates = now
     }
 

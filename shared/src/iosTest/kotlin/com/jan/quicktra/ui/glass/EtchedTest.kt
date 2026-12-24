@@ -20,6 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class EtchedTest {
 
@@ -106,5 +107,17 @@ class EtchedTest {
         val before = settled()
         style = EtchStyle(depth = 0.5f)
         assertFalse(before.contentEquals(settled()))
+    }
+
+    @Test
+    fun glowsWithoutAnyLight() {
+        light.brightness = 0f
+        fun brightest() = settled().filterIndexed { index, _ -> index % 4 != 3 }
+            .maxOf { it.toInt() and 255 }
+        val dark = brightest()
+
+        style = EtchStyle(emission = 1f)
+
+        assertTrue(brightest() > dark + 100, "from $dark to ${brightest()}")
     }
 }
