@@ -1,6 +1,9 @@
 package com.jan.quicktra.fake
 
+import com.jan.quicktra.domain.model.TranslatedWord
 import com.jan.quicktra.domain.model.Translation
+import com.jan.quicktra.domain.model.isSameWordAs
+import com.jan.quicktra.domain.model.uniqueWords
 import com.jan.quicktra.domain.repository.TranslationRepository
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -15,6 +18,11 @@ class FakeTranslationRepository : TranslationRepository {
 
     override fun translation(id: Long): Flow<Translation?> =
         translations.map { all -> all.find { it.id == id } }
+
+    override val words: Flow<List<TranslatedWord>> = translations.map { it.uniqueWords() }
+
+    override fun word(word: String): Flow<TranslatedWord?> =
+        words.map { all -> all.find { it.isSameWordAs(word) } }
 
     /** Set to make [translate] and [delete] fail. */
     var failure: Throwable? = null

@@ -121,6 +121,36 @@ class DefaultTranslationRepositoryTest {
     }
 
     @Test
+    fun wordsAreUniqueAndTheNewestOneCounts() = runTest {
+        repository.translate("one", "en", noDelay).getOrThrow()
+        responseBody = """
+            {
+              "phrase": "Desu です",
+              "translation": "",
+              "words": [
+                {"word":"Desu","reading":"","meaning":"is","explanation":""},
+                {"word":"desu","reading":"","meaning":"again","explanation":""},
+                {"word":" ","reading":"","meaning":"nothing","explanation":""},
+                {"word":"です","reading":"desu","meaning":"to be","explanation":"New."}
+              ],
+              "explanation": ""
+            }
+        """.trimIndent()
+        val second = repository.translate("two", "en", noDelay).getOrThrow()
+
+        assertEquals(
+            listOf("Desu" to "is", "です" to "to be", "渋谷" to "Shibuya"),
+            repository.words.first().map { it.word to it.meaning },
+        )
+        assertEquals("New.", repository.word("です").first()?.explanation)
+        assertNull(repository.word("駅").first())
+
+        // The older one is still there.
+        repository.delete(second.id).getOrThrow()
+        assertEquals("Polite ending.", repository.word("です").first()?.explanation)
+    }
+
+    @Test
     fun aFastResponseIsSavedAndReturnedOnlyAfterTheDelay() = runTest {
         // The hour is virtual, the short time the mock server needs is not.
         val almostAnHour = 59.minutes.inWholeMilliseconds

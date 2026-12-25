@@ -19,8 +19,9 @@ import androidx.navigation3.runtime.result.rememberResultEventBusNavEntryDecorat
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEvent
 import com.jan.quicktra.presentation.main.details.DetailsScreen
-import com.jan.quicktra.presentation.main.screen1.Screen1Screen
+import com.jan.quicktra.presentation.main.home.HomeScreen
 import com.jan.quicktra.presentation.main.screen2.Screen2Screen
+import com.jan.quicktra.presentation.main.worddetails.WordDetailsScreen
 import com.jan.quicktra.ui.glass.FrostedBackground
 
 private const val SLIDE_MILLIS = 600
@@ -28,7 +29,7 @@ private const val SLIDE_MILLIS = 600
 /** The screens slide over one frosted sheet, which stays where it is, just like its light. */
 @Composable
 fun MainNavigation(modifier: Modifier = Modifier) {
-    val backStack = rememberNavBackStack(navConfig, Route.Screen1)
+    val backStack = rememberNavBackStack(navConfig, Route.Home)
 
     Box(modifier) {
         FrostedBackground()
@@ -48,17 +49,26 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                 slide(if (fromLeft) SlideDirection.Right else SlideDirection.Left, LinearEasing)
             },
             entryProvider = entryProvider {
-                entry<Route.Screen1> { route ->
-                    Screen1Screen(
+                entry<Route.Home> { route ->
+                    HomeScreen(
                         onOpenDetails = { id ->
                             // A second tap can come before this screen starts to leave.
                             if (backStack.lastOrNull() == route) backStack.add(Route.Details(id))
+                        },
+                        onOpenWord = { word ->
+                            if (backStack.lastOrNull() == route) backStack.add(Route.WordDetails(word))
                         },
                     )
                 }
                 entry<Route.Details> { route ->
                     DetailsScreen(
                         translationId = route.translationId,
+                        onBack = { if (backStack.lastOrNull() == route) backStack.removeLastOrNull() },
+                    )
+                }
+                entry<Route.WordDetails> { route ->
+                    WordDetailsScreen(
+                        word = route.word,
                         onBack = { if (backStack.lastOrNull() == route) backStack.removeLastOrNull() },
                     )
                 }

@@ -3,16 +3,13 @@ package com.jan.quicktra.presentation.main.screen1
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jan.quicktra.presentation.main.LIGHT_ABOVE_BAR
 import com.jan.quicktra.ui.glass.LightTargetEffect
 import com.jan.quicktra.ui.glass.LocalGlassScene
 import org.koin.compose.viewmodel.koinViewModel
-
-// Where the light goes while the keyboard is open, right above the bar.
-private val TOP_CENTER = Offset(0.5f, 0f)
 
 @Composable
 fun Screen1Screen(
@@ -29,7 +26,7 @@ fun Screen1Screen(
         onDispose { light.isLoading = false }
     }
 
-    LightTargetEffect(if (state.isInputFocused) TOP_CENTER else null)
+    LightTargetEffect(if (state.isInputFocused) LIGHT_ABOVE_BAR else null)
 
     Screen1Content(
         state = state,

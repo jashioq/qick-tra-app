@@ -7,27 +7,18 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,21 +28,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -61,9 +46,17 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.jan.quicktra.domain.model.Translation
+import com.jan.quicktra.presentation.main.BAR_GAP
+import com.jan.quicktra.presentation.main.BAR_HEIGHT
+import com.jan.quicktra.presentation.main.DIM_GLOW
+import com.jan.quicktra.presentation.main.PLATE_GAP
+import com.jan.quicktra.presentation.main.SIDE_PADDING
+import com.jan.quicktra.presentation.main.TEXT_PADDING
+import com.jan.quicktra.presentation.main.listPadding
 import com.jan.quicktra.ui.glass.EtchStyle
 import com.jan.quicktra.ui.glass.EtchedIcon
 import com.jan.quicktra.ui.glass.EtchedText
+import com.jan.quicktra.ui.glass.EtchedTextField
 import com.jan.quicktra.ui.glass.FrostedBackground
 import com.jan.quicktra.ui.glass.GlassIcons
 import com.jan.quicktra.ui.glass.GlassScene
@@ -82,16 +75,8 @@ import quicktra.shared.generated.resources.screen1_input_hint
 import quicktra.shared.generated.resources.screen1_translate
 import quicktra.shared.generated.resources.screen1_translation_error
 
-private val BAR_HEIGHT = 56.dp
-private val PLATE_GAP = 12.dp
-private val BAR_GAP = 28.dp
-private val SIDE_PADDING = 24.dp
-private val EDGE_PADDING = 16.dp
 private val ICON_SIZE = 34.dp
 private const val ERROR_MILLIS = 500
-
-// Of the hint, and of the button while it can't be clicked.
-private const val DIM_GLOW = 0.3f
 
 @Composable
 fun Screen1Content(
@@ -130,10 +115,7 @@ fun Screen1Content(
     }
 }
 
-/**
- * One list over the whole screen, with the bar as its first item. The insets are part of its
- * content, so it can be seen under the system bars while it scrolls.
- */
+/** One list over the whole screen, with the bar as its first item. */
 @Composable
 private fun BarAndTranslations(
     state: Screen1State,
@@ -146,20 +128,13 @@ private fun BarAndTranslations(
     // Until the bar has become one plate, there is no place for the new translation.
     val translations = state.translations.filter { showsNew || it.id != state.newTranslationId }
 
-    val insets = WindowInsets.safeDrawing.asPaddingValues()
-    val direction = LocalLayoutDirection.current
-    val top = insets.calculateTopPadding() + EDGE_PADDING
+    val padding = listPadding()
+    val top = padding.calculateTopPadding()
 
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = insets.calculateStartPadding(direction) + SIDE_PADDING,
-            top = top,
-            end = insets.calculateEndPadding(direction) + SIDE_PADDING,
-            // The last item brings a gap of its own.
-            bottom = insets.calculateBottomPadding() + EDGE_PADDING - PLATE_GAP,
-        ),
+        contentPadding = padding,
         userScrollEnabled = !state.isBusy,
     ) {
         // The key keeps the list at the bar when the new translation comes in below it.
@@ -230,11 +205,12 @@ private fun TranslateBar(
         contentAlignment = Alignment.Center,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(PLATE_GAP)) {
-            PhraseInput(
+            EtchedTextField(
                 text = state.text,
                 onTextChange = { onAction(Screen1Action.TextChanged(it)) },
                 onFocusChange = { onAction(Screen1Action.InputFocusChanged(it)) },
                 isFocused = state.isInputFocused,
+                hint = stringResource(Res.string.screen1_input_hint),
                 enabled = !state.isBusy,
                 contentAlpha = contentAlpha,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -281,7 +257,7 @@ private fun ErrorPlate(error: Screen1Error?) {
                 modifier = Modifier
                     // Only once the plate is high enough for it.
                     .graphicsLayer { alpha = ((opening - 0.8f) / 0.2f).coerceAtLeast(0f) }
-                    .padding(horizontal = SIDE_PADDING, vertical = 16.dp),
+                    .padding(horizontal = SIDE_PADDING, vertical = TEXT_PADDING),
             )
         },
     ) { (plate, text), constraints ->
@@ -322,7 +298,7 @@ private fun TextPlate(
         EtchedText(
             text = typed(text, progress = reveal?.typed ?: 1f),
             fontSize = fontSize,
-            modifier = Modifier.padding(horizontal = SIDE_PADDING, vertical = 16.dp),
+            modifier = Modifier.padding(horizontal = SIDE_PADDING, vertical = TEXT_PADDING),
         )
     }
 }
@@ -352,62 +328,6 @@ private fun typed(text: String, progress: Float): AnnotatedString {
             if (alpha < 1f) addStyle(SpanStyle(Color.White.copy(alpha = alpha)), start, end)
         }
     }
-}
-
-@Composable
-private fun PhraseInput(
-    text: String,
-    onTextChange: (String) -> Unit,
-    onFocusChange: (Boolean) -> Unit,
-    isFocused: Boolean,
-    enabled: Boolean,
-    contentAlpha: () -> Float,
-    modifier: Modifier = Modifier,
-) {
-    val fontSize = 20.sp
-    val focusManager = LocalFocusManager.current
-    BasicTextField(
-        value = text,
-        onValueChange = onTextChange,
-        modifier = modifier.onFocusChanged { onFocusChange(it.isFocused) },
-        enabled = enabled,
-        // Etching only uses the alpha. The color is seen where there are no shaders.
-        textStyle = TextStyle(color = Color.White, fontSize = fontSize, fontWeight = FontWeight.Bold),
-        // Autocorrect turns transliterated words into English ones.
-        keyboardOptions = KeyboardOptions(
-            autoCorrectEnabled = false,
-            imeAction = ImeAction.Done,
-        ),
-        // On its own, it would close the keyboard and leave the focus here.
-        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-        singleLine = true,
-        cursorBrush = SolidColor(Color.White),
-        decorationBox = { field ->
-            Box(
-                modifier = Modifier
-                    .graphicsLayer { alpha = contentAlpha() }
-                    .padding(horizontal = 22.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                if (text.isEmpty()) {
-                    EtchedText(
-                        text = stringResource(Res.string.screen1_input_hint),
-                        fontSize = fontSize,
-                        style = EtchStyle(emission = DIM_GLOW),
-                    )
-                }
-                // The padding matches EtchedText and keeps the cursor off the edge of the mask.
-                val etching = Modifier.etched(
-                    scale = 20.dp,
-                    style = EtchStyle(emission = 1f),
-                    contentKey = text,
-                    // The cursor blinks and can be moved.
-                    live = isFocused,
-                )
-                Box(etching.padding(2.4.dp)) { field() }
-            }
-        },
-    )
 }
 
 @Preview

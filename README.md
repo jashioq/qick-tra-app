@@ -42,6 +42,7 @@ There is no use-case layer by default: ViewModels call repositories directly (se
 | `Modifier.meltingPlates(gap, melt)` | A pill and a circle that melt into one pill as `melt` goes from 0 to 1 |
 | `Modifier.etched(scale, style, contentKey, live)` | Cuts any content into the glass instead of drawing it. `contentKey` and `live` are for text fields |
 | `EtchedText`, `EtchedIcon` | Text and icons that are etched |
+| `EtchedTextField` | A single line to type into, etched. Brings no plate |
 | `LightState` | The light: position, color, brightness, radius, depth, target and whether it is loading |
 | `OrbitingLightEffect(light, orbit)` | Moves the light around along the edges, to its target and back, or to the center while loading |
 | `LightTargetEffect(target)` | Keeps the light at a target while the screen is there |
@@ -118,6 +119,16 @@ top. Two things keep plates from jumping or overlapping:
 The ViewModel stays busy until the screen reports `NewTranslationShown`. `Screen1AnimationTest`
 measures the plates in the rendered frames.
 
+### Searching words
+
+`HomeScreen` holds two pages next to each other: all words on the left and Screen1, where the app
+starts, on the right. Swiping between them closes the keyboard. `MainLayout.kt` has what the main screens share: sizes, paddings and the layout of details.
+
+`WordSearch` looks at each word, its reading and its meaning, without regard to case, accents or the
+kind of kana. The best match comes first: the whole text, then a whole word, the start, something
+inside, and last something misspelled. One typo is allowed from three characters on, two from seven.
+If a whole word matches exactly, misspelled matches are left out.
+
 ### Performance
 
 Every frame draws the whole screen, and the shaders run for all of it. So a cool phone takes few
@@ -127,14 +138,15 @@ frames that are cheap to draw, and a smooth one has the slow work done before an
 
 * `sceneFrameRate` sets how often the screen is drawn:
 
-  | What happens                                              | Frames per second      |
-  |-----------------------------------------------------------|------------------------|
-  | Only the light goes around                                | 30                     |
-  | The light glides or loads, or during a `LivelyEffect`     | 60                     |
-  | A touch and the second after it, or a component moves     | as many as it can show |
+  | What happens                                                         | Frames per second      |
+  |----------------------------------------------------------------------|------------------------|
+  | Only the light goes around                                           | 30                     |
+  | The light glides or loads, or during a `LivelyEffect`                | 60                     |
+  | A touch or a typed key and the second after it, or a component moves | as many as it can show |
 
   The full rate starts when the finger comes down. If it came only once something moves, the first
-  frames of every animation would be slow.
+  frames of every animation would be slow. The keyboard is not part of the scene, so `EtchedTextField`
+  asks for the full rate itself whenever its text changes.
 * Nothing is drawn while the light rests, such as on the details. `OrbitingLightEffect` and
   `TiltingLightEffect` wait for a change instead of for the next frame. `RestingLightTest` checks it.
 * A text field is etched again when its text changes, and otherwise only a few times per second for
@@ -268,6 +280,7 @@ Finishing onboarding only flips the stored flag, and `App()` swaps the root.
   files touch the back stack. Screens take plain lambdas (`onNext`, `onOpenScreen2`).
 * Entry decorators give each entry its own saved state and ViewModel, plus the result bus.
 * Route arguments reach the ViewModel as Koin parameters: `koinViewModel { parametersOf(text) }`.
+* `Route.Home` is Screen1 and the words. Swiping between the two is a pager, not navigation.
 * Screens of `MainNavigation` slide by the full width, over one `FrostedBackground` that stays in place.
   They don't draw a background of their own.
 * Back is handled by `NavDisplay` (system / predictive back, iOS edge swipe). Don't intercept it.
@@ -328,10 +341,12 @@ ViewModel -> TranslationRepository -+-> TranslationRemoteDataSource (HTTP)
 * `translations` is a `Flow` of everything saved, newest first. It reads only the database, so it works
   offline and emits again after every `translate`.
 * `translation(id)` is a `Flow` of a single one, which the details show.
+* `words` is a `Flow` of the words of all of them, newest first and each only once, whatever its case.
+  Of a word that was translated several times, the newest explanation counts. `word(word)` is a single one.
 * `delete(id)` deletes one for good. There is no undo.
 * The same text translated twice is saved twice.
-* The words of a translation are a JSON column, not a table. Move them to a table when something needs
-  to query words on their own.
+* The words of a translation are a JSON column, not a table. `words` is made from the translations in
+  memory, and so is the search. Move them to a table when something needs to query them in SQL.
 * When the entities change, raise the version in `AppDatabase` and add a migration. Room writes the
   schema of each version to `shared/schemas`, which belongs in git.
 

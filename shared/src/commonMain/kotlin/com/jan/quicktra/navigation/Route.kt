@@ -12,11 +12,15 @@ sealed interface Route : NavKey {
     @Serializable
     data object Onboarding2 : Route
 
+    /** Screen1 and the words to the left of it. */
     @Serializable
-    data object Screen1 : Route
+    data object Home : Route
 
     @Serializable
     data class Details(val translationId: Long) : Route
+
+    @Serializable
+    data class WordDetails(val word: String) : Route
 
     @Serializable
     data class Screen2(val text: String) : Route

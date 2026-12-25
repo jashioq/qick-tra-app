@@ -10,5 +10,7 @@
     <string name="details_back">Back</string>
     <string name="details_delete">Delete</string>
     <string name="details_delete_error">Could not delete. Please try again.</string>
+    <string name="words_search_hint">Search words</string>
+    <string name="words_search">Search</string>
     <string name="screen2_received">Received: %1$s</string>
 </resources>

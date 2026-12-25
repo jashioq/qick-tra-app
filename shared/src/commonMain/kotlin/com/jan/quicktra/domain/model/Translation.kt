@@ -22,3 +22,15 @@ data class TranslatedWord(
     val meaning: String,
     val explanation: String,
 )
+
+/**
+ * Every word in these translations once, in the order they come in. Of the same word in several of
+ * them, that is the first one, so the newest if the newest translation comes first.
+ */
+fun List<Translation>.uniqueWords(): List<TranslatedWord> =
+    flatMap { it.words }.filter { it.word.isNotBlank() }.distinctBy { it.word.asKey() }
+
+/** Whether both are the same word, whatever their case. */
+fun TranslatedWord.isSameWordAs(other: String): Boolean = word.asKey() == other.asKey()
+
+private fun String.asKey() = trim().lowercase()

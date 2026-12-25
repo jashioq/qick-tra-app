@@ -3,15 +3,13 @@ package com.jan.quicktra.presentation.main.details
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import com.jan.quicktra.presentation.main.LIGHT_IN_CENTER
 import com.jan.quicktra.ui.glass.LightTargetEffect
 import com.jan.quicktra.ui.glass.TiltingLightEffect
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-
-private val CENTER = Offset(0.5f, 0.5f)
 
 @Composable
 fun DetailsScreen(
@@ -35,7 +33,7 @@ fun DetailsScreen(
         }
     }
 
-    LightTargetEffect(CENTER)
+    LightTargetEffect(LIGHT_IN_CENTER)
     TiltingLightEffect()
 
     DetailsContent(

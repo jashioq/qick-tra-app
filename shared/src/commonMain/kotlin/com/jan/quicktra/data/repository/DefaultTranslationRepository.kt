@@ -8,9 +8,12 @@ import com.jan.quicktra.data.network.TranslationRequest
 import com.jan.quicktra.data.network.TranslationResponse
 import com.jan.quicktra.domain.model.TranslatedWord
 import com.jan.quicktra.domain.model.Translation
+import com.jan.quicktra.domain.model.isSameWordAs
+import com.jan.quicktra.domain.model.uniqueWords
 import com.jan.quicktra.domain.repository.TranslationRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -27,6 +30,12 @@ class DefaultTranslationRepository(
 
     override fun translation(id: Long): Flow<Translation?> =
         translationDao.observe(id).map { it?.toTranslation() }
+
+    override val words: Flow<List<TranslatedWord>> =
+        translations.map { it.uniqueWords() }.distinctUntilChanged()
+
+    override fun word(word: String): Flow<TranslatedWord?> =
+        words.map { all -> all.find { it.isSameWordAs(word) } }.distinctUntilChanged()
 
     override suspend fun translate(
         text: String,

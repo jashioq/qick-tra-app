@@ -1,5 +1,6 @@
 package com.jan.quicktra.domain.repository
 
+import com.jan.quicktra.domain.model.TranslatedWord
 import com.jan.quicktra.domain.model.Translation
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
@@ -10,6 +11,12 @@ interface TranslationRepository {
 
     /** The saved translation with this [id], or null if there is none. */
     fun translation(id: Long): Flow<Translation?>
+
+    /** The words of all saved translations, newest first. Each word only once, as it was last explained. */
+    val words: Flow<List<TranslatedWord>>
+
+    /** The one of [words] that is this [word], or null if there is none. */
+    fun word(word: String): Flow<TranslatedWord?>
 
     /**
      * Translates [text] and saves the outcome. [targetLanguage] is a language code, such as "en".

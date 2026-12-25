@@ -46,19 +46,25 @@ internal fun Modifier.sceneFrameRate(scene: GlassSceneState): Modifier =
                         scene.isTouched = isTouched
                         if (!isTouched) {
                             // Undispatched, so that it can't be canceled between the two counts.
-                            launch(start = CoroutineStart.UNDISPATCHED) {
-                                scene.recentTouches++
-                                try {
-                                    delay(RESPONDING_MILLIS)
-                                } finally {
-                                    scene.recentTouches--
-                                }
-                            }
+                            launch(start = CoroutineStart.UNDISPATCHED) { scene.respond() }
                         }
                     }
                 }
             }
         }
+
+/**
+ * Draws as many frames as the screen can show for a moment. A touch does it by itself, but the keys
+ * of the keyboard are not in the scene, so typing has to call this.
+ */
+internal suspend fun GlassSceneState.respond() {
+    recentTouches++
+    try {
+        delay(RESPONDING_MILLIS)
+    } finally {
+        recentTouches--
+    }
+}
 
 /**
  * Keeps the [GlassScene] at a high frame rate while [isAnimating]. Only needed for animations that

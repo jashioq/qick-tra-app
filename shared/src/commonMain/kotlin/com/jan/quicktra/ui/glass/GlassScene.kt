@@ -46,7 +46,7 @@ class GlassSceneState internal constructor(light: LightState, frost: Frost) {
 
     internal var isTouched by mutableStateOf(false)
 
-    /** How many touches have just ended. What they set off has yet to start. */
+    /** How many touches have just ended or keys were typed, see [respond]. What they set off goes on. */
     internal var recentTouches by mutableIntStateOf(0)
 
     /** Then every frame counts: what a touch sets off has to follow it at once. */
