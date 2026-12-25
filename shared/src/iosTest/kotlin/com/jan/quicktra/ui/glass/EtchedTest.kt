@@ -126,9 +126,9 @@ class EtchedTest {
             .maxOf { it.toInt() and 255 }
         val dark = brightest()
 
-        style = EtchStyle(emission = 1f)
+        style = EtchStyle(glows = true)
 
-        assertTrue(brightest() > dark + 100, "from $dark to ${brightest()}")
+        assertTrue(brightest() > dark + 40, "from $dark to ${brightest()}")
     }
 
     @Test

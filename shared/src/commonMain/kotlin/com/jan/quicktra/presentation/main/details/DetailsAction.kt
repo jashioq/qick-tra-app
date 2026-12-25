@@ -5,5 +5,9 @@ sealed interface DetailsAction {
 
     data object DeleteClicked : DetailsAction
 
+    data object DeleteConfirmed : DetailsAction
+
+    data object DeleteDismissed : DetailsAction
+
     data object NavigationHandled : DetailsAction
 }

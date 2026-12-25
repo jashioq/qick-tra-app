@@ -11,7 +11,7 @@ package com.jan.quicktra.ui.glass.shader
  * coming through and scatters its own share, which is paler than the light itself. So it needs to
  * know nothing about the plate, except for about how bright it is: PLATE_FACE.
  */
-internal const val ETCH_SHADER = SCENE_SOURCE + """
+internal const val ETCH_SHADER = SCENE_SOURCE + TOUCH_SOURCE + """
 uniform shader hollowMap;
 uniform shader haloMap;
 uniform shader shadowMap;
@@ -126,7 +126,7 @@ half4 main(float2 coord) {
     // Its own light doesn't depend on the light behind it. White hot in the cut, colored around it.
     float3 own = mix(lightColor, float3(1.0), 0.75) * body * 0.9
         + mix(lightColor, float3(1.0), 0.15) * aura * outside * 0.9;
-    color += (1.0 - clamp(color, 0.0, 1.0)) * clamp(own * emission, 0.0, 1.0);
+    color += (1.0 - clamp(color, 0.0, 1.0)) * clamp(own * (emission + touched(coord) * 0.85), 0.0, 1.0);
 
     color = clamp(color + dither(coord) * coverage, 0.0, 1.0);
     coverage = max(coverage, max(color.r, max(color.g, color.b)) * 0.999);

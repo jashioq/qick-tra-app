@@ -24,7 +24,8 @@ internal actual fun createPlatformShader(source: String): PlatformShader? =
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private class AndroidShader(source: String) : PlatformShader {
-    private val shader = RuntimeShader(source)
+    // Android hands a shader only one version of a layer, see toEffect.
+    private val shader = RuntimeShader(source.replace(Regex("\\b(soft|blurred)\\.eval"), "sharp.eval"))
     private val brush = ShaderBrush(shader)
 
     override fun setUniform(name: String, value: Float) = shader.setFloatUniform(name, value)
@@ -41,11 +42,12 @@ private class AndroidShader(source: String) : PlatformShader {
 
     override fun toBrush(): Brush = brush
 
-    // Android hands a shader only one version of the layer, so both are the blurred one.
-    override fun toEffect(sharp: String, blurred: String, sigma: Float): RenderEffect {
+    // All of them are the one that is blurred the least.
+    override fun toEffect(sharp: String, blurs: Map<String, Float>): RenderEffect {
+        val sigma = blurs.values.min()
         val blur = AndroidRenderEffect.createBlurEffect(sigma, sigma, Shader.TileMode.CLAMP)
         return AndroidRenderEffect.createChainEffect(
-            AndroidRenderEffect.createRuntimeShaderEffect(shader, blurred),
+            AndroidRenderEffect.createRuntimeShaderEffect(shader, sharp),
             blur,
         ).asComposeRenderEffect()
     }

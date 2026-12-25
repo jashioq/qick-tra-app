@@ -20,7 +20,7 @@ fun DetailsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val goBack = dropUnlessResumed(block = onBack)
     // There is no way to undo it, so a tap meant for the screen before must not get here.
-    val delete = dropUnlessResumed { viewModel.onAction(DetailsAction.DeleteClicked) }
+    val delete = dropUnlessResumed { viewModel.onAction(DetailsAction.DeleteConfirmed) }
 
     LaunchedEffect(state.navigation) {
         when (state.navigation) {
@@ -41,7 +41,7 @@ fun DetailsScreen(
         onAction = { action ->
             when (action) {
                 DetailsAction.BackClicked -> goBack()
-                DetailsAction.DeleteClicked -> delete()
+                DetailsAction.DeleteConfirmed -> delete()
                 else -> viewModel.onAction(action)
             }
         },

@@ -62,6 +62,16 @@ class LightTargetEffectTest {
     }
 
     @Test
+    fun theOldScreenGetsTheLightBackWhenTheNewOneGoes() {
+        frames()
+        showsNew = true
+        frames()
+        showsNew = false
+        frames()
+        assertEquals(top, light.target)
+    }
+
+    @Test
     fun aScreenThatStopsLetsTheLightGoBeforeItIsGone() {
         showsOld = false
         showsNew = true

@@ -19,6 +19,12 @@ internal object GlassIcons {
             "9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
     )
 
+    val Check = icon("M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z")
+    val Info = icon(
+        "M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 " +
+            "18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z",
+    )
+
     private fun icon(path: String) = ImageVector.Builder(
         defaultWidth = 24.dp,
         defaultHeight = 24.dp,

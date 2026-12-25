@@ -27,8 +27,8 @@ class FakeTranslationRepository : TranslationRepository {
     /** Set to make [translate] and [delete] fail. */
     var failure: Throwable? = null
 
-    /** The text and target language of each [translate] call. */
-    val requests = mutableListOf<Pair<String, String>>()
+    /** The text of each [translate] call. */
+    val requests = mutableListOf<String>()
 
     var lastDelayRange: ClosedRange<Duration>? = null
         private set
@@ -36,17 +36,16 @@ class FakeTranslationRepository : TranslationRepository {
     /** Always takes [DURATION_MILLIS], whatever the delay range. The phrase is the text in upper case. */
     override suspend fun translate(
         text: String,
-        targetLanguage: String,
         delayRange: ClosedRange<Duration>,
     ): Result<Translation> {
-        requests += text to targetLanguage
+        requests += text
         lastDelayRange = delayRange
         delay(DURATION_MILLIS)
         failure?.let { return Result.failure(it) }
         val translation = Translation(
             id = requests.size.toLong(),
             sourceText = text,
-            targetLanguage = targetLanguage,
+            targetLanguage = "en",
             phrase = text.uppercase(),
             translation = "",
             words = emptyList(),

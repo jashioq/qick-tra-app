@@ -14,6 +14,7 @@ import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.node.findNearestAncestor
 import com.jan.quicktra.ui.glass.shader.PlatformShader
 import com.jan.quicktra.ui.glass.shader.createPlatformShader
 import com.jan.quicktra.ui.glass.shader.setSceneUniforms
@@ -27,6 +28,10 @@ internal abstract class SceneDrawNode(shaderSource: String) :
 
     private val shader = createPlatformShader(shaderSource)
     private var topLeft by mutableStateOf(Offset.Zero)
+
+    /** Of the [glassClickable] that this belongs to, if it can be clicked. */
+    open val press: GlassPress? get() = pressAround
+    private var pressAround: GlassPress? = null
 
     /** False where custom shaders are not available (Android below 13). */
     val hasShader: Boolean get() = shader != null
@@ -47,6 +52,10 @@ internal abstract class SceneDrawNode(shaderSource: String) :
 
     /** Drawn instead if there is no shader, see [hasShader]. */
     protected open fun DrawScope.drawWithoutShader(scene: GlassSceneState) = Unit
+
+    override fun onAttach() {
+        pressAround = (findNearestAncestor(GlassPressNode::class) as? GlassPressNode)?.press
+    }
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         topLeft = currentValueOf(LocalGlassScene).positionOf(coordinates)

@@ -48,7 +48,6 @@ import androidx.compose.ui.util.lerp
 import com.jan.quicktra.domain.model.Translation
 import com.jan.quicktra.presentation.main.BAR_GAP
 import com.jan.quicktra.presentation.main.BAR_HEIGHT
-import com.jan.quicktra.presentation.main.DIM_GLOW
 import com.jan.quicktra.presentation.main.PLATE_GAP
 import com.jan.quicktra.presentation.main.SIDE_PADDING
 import com.jan.quicktra.presentation.main.TEXT_PADDING
@@ -65,6 +64,7 @@ import com.jan.quicktra.ui.glass.etched
 import com.jan.quicktra.ui.glass.glassClickable
 import com.jan.quicktra.ui.glass.glassPlate
 import com.jan.quicktra.ui.glass.meltingPlates
+import com.jan.quicktra.ui.glass.rememberGlassPress
 import com.jan.quicktra.ui.glass.rememberLightState
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
@@ -190,8 +190,7 @@ private fun TranslateBar(
     animation: Screen1Animation,
     onAction: (Screen1Action) -> Unit,
 ) {
-    // Lights up once there is something to translate.
-    val iconGlow by animateFloatAsState(if (state.text.isNotBlank()) 1f else DIM_GLOW)
+    val press = rememberGlassPress()
     // Gone by the time the two plates have met.
     val contentAlpha = { (1f - 2f * animation.melt).coerceAtLeast(0f) }
 
@@ -199,7 +198,7 @@ private fun TranslateBar(
         modifier = Modifier
             .fillMaxWidth()
             .height(BAR_HEIGHT)
-            .meltingPlates(gap = PLATE_GAP, melt = { animation.melt })
+            .meltingPlates(gap = PLATE_GAP, melt = { animation.melt }, press = press)
             // A tap on the bar that hits nothing in it leaves the keyboard open.
             .pointerInput(Unit) { detectTapGestures {} },
         contentAlignment = Alignment.Center,
@@ -218,7 +217,7 @@ private fun TranslateBar(
             Box(
                 modifier = Modifier
                     .size(BAR_HEIGHT)
-                    .glassClickable(enabled = state.canTranslate) {
+                    .glassClickable(enabled = state.canTranslate, press = press) {
                         onAction(Screen1Action.TranslateClicked)
                     },
                 contentAlignment = Alignment.Center,
@@ -231,7 +230,7 @@ private fun TranslateBar(
                         .graphicsLayer { alpha = contentAlpha() }
                         .padding((BAR_HEIGHT - ICON_SIZE * 1.24f) / 2),
                     contentDescription = stringResource(Res.string.screen1_translate),
-                    style = EtchStyle(emission = iconGlow),
+                    style = EtchStyle(glows = true),
                 )
             }
         }
@@ -291,8 +290,8 @@ private fun TextPlate(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .glassPlate(cornerRadius = BAR_HEIGHT / 2)
             .glassClickable(enabled) { onClick() }
+            .glassPlate(cornerRadius = BAR_HEIGHT / 2)
             .growingFrom(BAR_HEIGHT) { reveal?.growth ?: 1f },
     ) {
         EtchedText(

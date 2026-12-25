@@ -37,6 +37,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Of everything that glows. The app has only this and no glow, so that nothing outshines the rest. */
+private const val GLOW = 0.3f
+
 /**
  * How something [etched] looks. Change the defaults here to restyle all of it. Everything but the
  * softness goes from 0, off, to 1 or 2.
@@ -59,8 +62,8 @@ data class EtchStyle(
     val texture: Float = 0.57f,
     /** How thick the glass behind the cut is: sets how far its shadow falls. */
     val thickness: Float = 1.15f,
-    /** How much it glows in the color of the light, even with no light near it. */
-    val emission: Float = 0f,
+    /** Whether it glows a little in the color of the light, even with no light near it. */
+    val glows: Boolean = false,
 )
 
 /**
@@ -132,7 +135,7 @@ private class EtchedNode(
     override val showsContent get() = false
 
     // The halo and the shadow reach outside the shape, and the glow further still.
-    override fun DrawScope.bleed() = scale.toPx() * if (style.emission > 0f) 0.8f else 0.3f
+    override fun DrawScope.bleed() = scale.toPx() * if (style.glows) 0.8f else 0.3f
 
     override fun ContentDrawScope.prepare(shader: PlatformShader): Boolean {
         // Shows nothing, but brings the mask up to date if the content has changed.
@@ -143,7 +146,7 @@ private class EtchedNode(
             softness = softness() * MASK_SCALE,
             size = scale.toPx() * MASK_SCALE,
             thickness = style.thickness,
-            hasAura = style.emission > 0f,
+            hasAura = style.glows,
         )
         keepBlurring()
         val current = blurs ?: return false
@@ -171,6 +174,7 @@ private class EtchedNode(
         ((scale + SMALL_EXTRA).toPx() * style.softness).coerceAtLeast(0.5f)
 
     override fun DrawScope.setUniforms(shader: PlatformShader, topLeft: Offset) {
+        shader.setPress(press)
         shader.setUniform("origin", topLeft.x, topLeft.y)
         shader.setUniform("maskScale", MASK_SCALE)
         shader.setUniform("softness", softness())
@@ -181,7 +185,7 @@ private class EtchedNode(
         shader.setUniform("pale", style.pale)
         shader.setUniform("texture", style.texture)
         shader.setUniform("thickness", style.thickness)
-        shader.setUniform("emission", style.emission)
+        shader.setUniform("emission", if (style.glows) GLOW else 0f)
         shader.setUniform("onePoint", density)
         shader.setUniform("shapeSize", scale.toPx())
     }

@@ -65,7 +65,7 @@ private val CONTENT_GAP = 12.dp
  * A slab of frosted glass that comes up from the bottom of the [GlassScene], over all screens. It is
  * as high as its [content], and what doesn't fit on the screen scrolls. While it opens, everything
  * under it moves away from the light, and the sheet moves away from it too. The light itself goes to
- * the center of the scene, and stays there until the sheet closes.
+ * the center of the scene, and stays there until the sheet closes. Tilting the phone pushes it around.
  *
  * It can be called anywhere inside the scene and takes no space there. A scene has one sheet: a second
  * one that opens takes the place of the first.
@@ -88,6 +88,7 @@ fun GlassBottomSheet(
         onDispose { sheet.close(owner) }
     }
     LightTargetEffect(if (isOpen) CENTER else null)
+    if (isOpen) TiltingLightEffect()
 }
 
 /** Shows the [sheet] over everything that comes before it. */
@@ -102,7 +103,6 @@ internal fun GlassSheetHost(sheet: GlassSheetState) {
             )
         }
         CompositionLocalProvider(LocalGlassSurface provides sheet.surface) {
-            Spacer(Modifier.fillMaxSize().sheetGlass(sheet))
             SheetContent(sheet, content)
         }
     }
@@ -137,7 +137,7 @@ private fun SheetContent(sheet: GlassSheetState, content: @Composable ColumnScop
         Spacer(
             Modifier
                 .padding(vertical = HANDLE_SPACE)
-                .etched(HANDLE_HEIGHT * 2, EtchStyle(emission = 0.3f))
+                .etched(HANDLE_HEIGHT * 2, EtchStyle(glows = true))
                 .padding(1.dp)
                 .size(HANDLE_WIDTH, HANDLE_HEIGHT)
                 .background(Color.White, CircleShape),

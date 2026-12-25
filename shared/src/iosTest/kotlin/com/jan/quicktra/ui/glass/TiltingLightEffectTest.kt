@@ -29,13 +29,17 @@ class TiltingLightEffectTest {
         override val lifecycle = LifecycleRegistry.createUnsafe(this)
             .apply { currentState = Lifecycle.State.STARTED }
     }
+    private var hasSecond by mutableStateOf(false)
     private val light = LightState()
     private var time = 0L
 
     // Twice as high as wide.
     private val scene = ImageComposeScene(20, 40, Density(1f)) {
-        CompositionLocalProvider(LocalLifecycleOwner provides owner) {
-            GlassScene(light) { TiltingLightEffect(LightTilt(), sensor) }
+        CompositionLocalProvider(LocalLifecycleOwner provides owner, LocalTiltSensor provides sensor) {
+            GlassScene(light) {
+                TiltingLightEffect()
+                if (hasSecond) TiltingLightEffect()
+            }
         }
     }
 
@@ -54,6 +58,19 @@ class TiltingLightEffectTest {
         sensor.speed = Offset(0f, 20f)
         frames(60)
         assertEquals(0.25f, light.nudge.y, 0.01f)
+    }
+
+    @Test
+    fun aSecondOneThatGoesLeavesTheLightToTheFirst() {
+        hasSecond = true
+        frames(3)
+        sensor.speed = Offset(20f, 0f)
+        frames(30)
+
+        hasSecond = false
+        frames(3)
+        assertTrue(sensor.isRunning)
+        assertEquals(0.5f, light.nudge.x, 0.01f)
     }
 
     @Test

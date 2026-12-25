@@ -63,7 +63,10 @@ private class GlassPlateNode(
     var style: GlassPlateStyle,
 ) : SceneDrawNode(PLATE_SHADER) {
 
+    override fun DrawScope.bleed() = spillOf(press)
+
     override fun DrawScope.setUniforms(shader: PlatformShader, topLeft: Offset) {
+        shader.setPress(press)
         val radius = minOf(cornerRadius.toPx(), size.minDimension / 2f)
         // An edge wider than the corners would crease where two sides meet.
         val edgeWidth = minOf(style.edgeWidth.toPx(), radius).coerceAtLeast(1f)
@@ -73,6 +76,7 @@ private class GlassPlateNode(
         shader.setPlate("B", outline = whole, plate = whole)
         shader.setUniform("bridge", 0f)
         shader.setUniform("blend", 0f)
+        shader.setUniform("touchesSecond", 0f)
         setLook(shader, radius, edgeWidth, style)
     }
 }
@@ -83,24 +87,28 @@ private class GlassPlateNode(
  *
  * @param gap between the two while they are apart.
  * @param melt 0 is two plates, 1 is one. Only read while drawing.
+ * @param press of the circle, if it can be clicked.
  */
 fun Modifier.meltingPlates(
     gap: Dp,
     melt: () -> Float,
     style: GlassPlateStyle = GlassPlateStyle(),
-): Modifier = this then MeltingPlatesElement(gap, melt, style)
+    press: GlassPress? = null,
+): Modifier = this then MeltingPlatesElement(gap, melt, style, press)
 
 private data class MeltingPlatesElement(
     val gap: Dp,
     val melt: () -> Float,
     val style: GlassPlateStyle,
+    val press: GlassPress?,
 ) : ModifierNodeElement<MeltingPlatesNode>() {
-    override fun create() = MeltingPlatesNode(gap, melt, style)
+    override fun create() = MeltingPlatesNode(gap, melt, style, press)
 
     override fun update(node: MeltingPlatesNode) {
         node.gap = gap
         node.melt = melt
         node.style = style
+        node.press = press
         node.invalidateDraw()
     }
 }
@@ -112,15 +120,23 @@ private class MeltingPlatesNode(
     var gap: Dp,
     var melt: () -> Float,
     var style: GlassPlateStyle,
+    override var press: GlassPress?,
 ) : SceneDrawNode(PLATE_SHADER) {
 
+    override fun DrawScope.bleed() = spillOf(press)
+
     override fun DrawScope.setUniforms(shader: PlatformShader, topLeft: Offset) {
+        shader.setPress(press)
+        shader.setUniform("touchesSecond", 1f)
         val melt = melt()
         val height = size.height
         val radius = height / 2f
         val whole = Rect(topLeft, size)
-        val circle = Rect(Offset(whole.right - height, whole.top), Size(height, height))
-        val pill = whole.copy(right = circle.left - gap.toPx())
+        val place = Rect(Offset(whole.right - height, whole.top), Size(height, height))
+        val pill = whole.copy(right = place.left - gap.toPx())
+        // Only the circle sinks in, and not any more once it is part of the pill.
+        val sunk = (1f - (press?.scale(this) ?: 1f)) * (1f - melt) * height / 2f
+        val circle = place.deflate(sunk)
         // They end up overlapping by a full circle, which leaves no notch between them.
         val growth = melt * (gap.toPx() + height) / 2f
 
@@ -147,12 +163,17 @@ private fun PlatformShader.setPlate(name: String, outline: Rect, plate: Rect) {
     setUniform("plateHalfSize$name", plate.width / 2f, plate.height / 2f)
 }
 
+/** Nothing is drawn around a plate unless there is light from it. */
+private fun DrawScope.spillOf(press: GlassPress?) =
+    if (press != null && press.glow > 0f) PRESS_SPILL.toPx() else 0f
+
 private fun DrawScope.setLook(
     shader: PlatformShader,
     cornerRadius: Float,
     edgeWidth: Float,
     style: GlassPlateStyle,
 ) {
+    shader.setUniform("touchSpill", PRESS_SPILL.toPx())
     shader.setUniform("cornerRadius", cornerRadius)
     shader.setUniform("edgeWidth", edgeWidth)
     shader.setUniform("onePoint", density)

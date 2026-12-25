@@ -36,7 +36,7 @@ class Screen1ViewModelTest : MainDispatcherTest() {
 
     @Test
     fun savedTranslationsAreShown() = runTest {
-        repository.translate("saved", "en", 2.seconds..5.seconds)
+        repository.translate("saved", 2.seconds..5.seconds)
 
         viewModel
         runCurrent()
@@ -80,7 +80,7 @@ class Screen1ViewModelTest : MainDispatcherTest() {
 
         advance(FakeTranslationRepository.DURATION_MILLIS)
 
-        assertEquals(listOf("hai" to "en"), repository.requests)
+        assertEquals(listOf("hai"), repository.requests)
         assertEquals(listOf("HAI"), state.translations.map { it.phrase })
         assertEquals("", state.text)
         assertFalse(state.isTranslating)
@@ -88,7 +88,7 @@ class Screen1ViewModelTest : MainDispatcherTest() {
 
     @Test
     fun savedTranslationIsHeldBackUntilTheRequestIsDone() = runTest {
-        repository.translate("saved", "en", 2.seconds..5.seconds)
+        repository.translate("saved", 2.seconds..5.seconds)
         type("hai")
         runCurrent()
         click()

@@ -8,9 +8,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-// Fixed until there is a way to choose it.
-private const val TARGET_LANGUAGE = "en"
-
 // Holds a fast response back, so that the loading animation always shows for a while.
 private val LOADING_TIME = 2.seconds..5.seconds
 
@@ -49,7 +46,7 @@ class Screen1ViewModel(
         _state.update { it.copy(isTranslating = true, error = null) }
 
         viewModelScope.launch {
-            repository.translate(text, TARGET_LANGUAGE, LOADING_TIME)
+            repository.translate(text, LOADING_TIME)
                 .onSuccess { translation ->
                     _state.update {
                         it.copy(

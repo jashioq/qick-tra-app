@@ -1,5 +1,6 @@
 package com.jan.quicktra.ui.glass
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
 
 /** Tells how the device is being tilted right now. */
@@ -17,3 +18,6 @@ internal interface TiltSensor {
 }
 
 internal expect fun createTiltSensor(): TiltSensor
+
+/** The one of the device, except in tests. */
+internal val LocalTiltSensor = staticCompositionLocalOf { createTiltSensor() }

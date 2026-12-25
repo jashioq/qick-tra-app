@@ -62,6 +62,24 @@ class LightState(
      */
     var isLoading by mutableStateOf(false)
 
+    private val holders = mutableListOf<Holder>()
+
+    /** Takes the light to [target] until [letGo]. Whoever held it before gets it back then. */
+    internal fun hold(target: Offset): Holder {
+        val holder = Holder(target)
+        holders += holder
+        this.target = target
+        return holder
+    }
+
+    internal fun letGo(holder: Holder) {
+        val hadIt = holders.lastOrNull() === holder
+        holders -= holder
+        if (hadIt) target = holders.lastOrNull()?.target
+    }
+
+    internal class Holder(val target: Offset)
+
     /** True while it is on its way to somewhere, so faster than usual. */
     internal var isGliding by mutableStateOf(false)
 }

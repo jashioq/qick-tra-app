@@ -3,10 +3,10 @@ package com.jan.quicktra.ui.glass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.PI
@@ -36,12 +36,22 @@ data class LightTilt(
  * device is turned, not how it is held: at any angle, the light ends up at the target again.
  */
 @Composable
-fun TiltingLightEffect(tilt: LightTilt = LightTilt()) =
-    TiltingLightEffect(tilt, remember { createTiltSensor() })
-
-@Composable
-internal fun TiltingLightEffect(tilt: LightTilt, sensor: TiltSensor) {
+fun TiltingLightEffect(tilt: LightTilt = LightTilt()) {
     val scene = LocalGlassScene.current
+    LifecycleStartEffect(tilt, scene) {
+        scene.tilts += tilt
+        onStopOrDispose { scene.tilts -= tilt }
+    }
+}
+
+/**
+ * Does it for every [TiltingLightEffect] in the scene. There can be two at once, as with a sheet over a
+ * screen that has one itself, but there is only one sensor and one light.
+ */
+@Composable
+internal fun TiltedLight(scene: GlassSceneState) {
+    val tilt = scene.tilts.lastOrNull() ?: return
+    val sensor = LocalTiltSensor.current
     val light = scene.light
     val lifecycleOwner = LocalLifecycleOwner.current
 

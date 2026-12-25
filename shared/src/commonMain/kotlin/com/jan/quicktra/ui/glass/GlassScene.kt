@@ -10,6 +10,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,6 +49,9 @@ class GlassSceneState internal constructor(
         internal set
     var frost by mutableStateOf(frost)
         internal set
+
+    /** One for each [TiltingLightEffect] that is there now. */
+    internal val tilts = mutableStateListOf<LightTilt>()
 
     internal var isTouched by mutableStateOf(false)
 
@@ -117,6 +121,7 @@ fun GlassScene(
                 Box(Modifier.fillMaxSize().recedingUnder(scene.sheet), content = content)
             }
             GlassSheetHost(scene.sheet)
+            TiltedLight(scene)
         }
     }
 }

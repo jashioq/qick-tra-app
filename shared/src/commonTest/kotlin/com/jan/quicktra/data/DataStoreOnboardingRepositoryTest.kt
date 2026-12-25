@@ -1,16 +1,10 @@
 package com.jan.quicktra.data
 
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import app.cash.turbine.test
 import com.jan.quicktra.data.repository.DataStoreOnboardingRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
+import com.jan.quicktra.fake.FakeDataStore
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -71,21 +65,4 @@ class DataStoreOnboardingRepositoryTest {
             assertEquals(true, awaitItem())
         }
     }
-}
-
-private class FakeDataStore : DataStore<Preferences> {
-
-    private val preferences = MutableStateFlow(emptyPreferences())
-
-    /** Set to make new reads of [data] fail. */
-    var readFailure: Throwable? = null
-
-    override val data: Flow<Preferences> = flow {
-        readFailure?.let { throw it }
-        emitAll(preferences)
-    }
-
-    override suspend fun updateData(
-        transform: suspend (Preferences) -> Preferences,
-    ): Preferences = transform(preferences.value).also { preferences.value = it }
 }

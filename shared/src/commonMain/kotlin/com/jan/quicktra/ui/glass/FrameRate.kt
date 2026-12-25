@@ -20,7 +20,7 @@ private const val CALM_FRAMES_PER_SECOND = 30f
 // anyway, and so does everything that follows a touch.
 private const val LIVELY_FRAMES_PER_SECOND = 60f
 
-// Long enough for what a touch sets off, such as the glow of a button.
+// Long enough for what a touch sets off, such as a sheet that opens.
 private const val RESPONDING_MILLIS = 1_000L
 
 /** Draws the [scene] less often while nothing but its light moves, see [GlassSceneState.isLively]. */

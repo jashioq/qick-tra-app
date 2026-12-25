@@ -7,7 +7,9 @@ import com.jan.quicktra.data.database.createDatabase
 import com.jan.quicktra.data.network.TranslationRemoteDataSource
 import com.jan.quicktra.data.network.createHttpClient
 import com.jan.quicktra.data.repository.DefaultTranslationRepository
+import com.jan.quicktra.domain.model.Language
 import com.jan.quicktra.domain.model.TranslatedWord
+import com.jan.quicktra.fake.FakeSettingsRepository
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
@@ -47,9 +49,11 @@ class DefaultTranslationRepositoryTest {
     }
     private val noDelay = Duration.ZERO..Duration.ZERO
     private val database = createDatabase(Room.inMemoryDatabaseBuilder<AppDatabase>())
+    private val settings = FakeSettingsRepository()
     private val repository = DefaultTranslationRepository(
         remoteDataSource = TranslationRemoteDataSource(createHttpClient(engine)),
         translationDao = database.translationDao(),
+        settingsRepository = settings,
     )
 
     @AfterTest
@@ -57,7 +61,7 @@ class DefaultTranslationRepositoryTest {
 
     @Test
     fun sendsTextAndTargetLanguageAsJson() = runTest {
-        repository.translate("shibuya des", "en", noDelay).getOrThrow()
+        repository.translate("shibuya des", noDelay).getOrThrow()
 
         val request = engine.requestHistory.single()
         assertEquals(HttpMethod.Post, request.method)
@@ -69,8 +73,22 @@ class DefaultTranslationRepositoryTest {
     }
 
     @Test
+    fun translatesIntoTheChosenLanguage() = runTest {
+        settings.setTranslationLanguage(Language.Polish)
+
+        val translation = repository.translate("shibuya des", noDelay).getOrThrow()
+
+        val body = engine.requestHistory.single().body.toByteArray().decodeToString()
+        assertEquals(
+            Json.parseToJsonElement("""{"text":"shibuya des","targetLanguage":"pl"}"""),
+            Json.parseToJsonElement(body),
+        )
+        assertEquals("pl", translation.targetLanguage)
+    }
+
+    @Test
     fun returnsTheTranslationAndSavesIt() = runTest {
-        val translation = repository.translate("shibuya des", "en", noDelay).getOrThrow()
+        val translation = repository.translate("shibuya des", noDelay).getOrThrow()
 
         assertEquals("shibuya des", translation.sourceText)
         assertEquals("en", translation.targetLanguage)
@@ -92,18 +110,18 @@ class DefaultTranslationRepositoryTest {
         repository.translations.test {
             assertEquals(emptyList(), awaitItem())
 
-            val first = repository.translate("one", "en", noDelay).getOrThrow()
+            val first = repository.translate("one", noDelay).getOrThrow()
             assertEquals(listOf(first), awaitItem())
 
-            val second = repository.translate("two", "en", noDelay).getOrThrow()
+            val second = repository.translate("two", noDelay).getOrThrow()
             assertEquals(listOf(second, first), awaitItem())
         }
     }
 
     @Test
     fun findsATranslationByItsId() = runTest {
-        val first = repository.translate("one", "en", noDelay).getOrThrow()
-        repository.translate("two", "en", noDelay).getOrThrow()
+        val first = repository.translate("one", noDelay).getOrThrow()
+        repository.translate("two", noDelay).getOrThrow()
 
         assertEquals(first, repository.translation(first.id).first())
         assertNull(repository.translation(id = 99).first())
@@ -111,8 +129,8 @@ class DefaultTranslationRepositoryTest {
 
     @Test
     fun deletesOnlyTheTranslationWithTheId() = runTest {
-        val first = repository.translate("one", "en", noDelay).getOrThrow()
-        val second = repository.translate("two", "en", noDelay).getOrThrow()
+        val first = repository.translate("one", noDelay).getOrThrow()
+        val second = repository.translate("two", noDelay).getOrThrow()
 
         repository.delete(first.id).getOrThrow()
 
@@ -122,7 +140,7 @@ class DefaultTranslationRepositoryTest {
 
     @Test
     fun wordsAreUniqueAndTheNewestOneCounts() = runTest {
-        repository.translate("one", "en", noDelay).getOrThrow()
+        repository.translate("one", noDelay).getOrThrow()
         responseBody = """
             {
               "phrase": "Desu です",
@@ -136,7 +154,7 @@ class DefaultTranslationRepositoryTest {
               "explanation": ""
             }
         """.trimIndent()
-        val second = repository.translate("two", "en", noDelay).getOrThrow()
+        val second = repository.translate("two", noDelay).getOrThrow()
 
         assertEquals(
             listOf("Desu" to "is", "です" to "to be", "渋谷" to "Shibuya"),
@@ -159,7 +177,7 @@ class DefaultTranslationRepositoryTest {
             currentTime
         }
 
-        repository.translate("shibuya des", "en", 1.hours..1.hours).getOrThrow()
+        repository.translate("shibuya des", 1.hours..1.hours).getOrThrow()
 
         assertTrue(currentTime >= almostAnHour, "returned at $currentTime ms")
         assertTrue(savedAt.await() >= almostAnHour, "saved at ${savedAt.await()} ms")
@@ -170,7 +188,7 @@ class DefaultTranslationRepositoryTest {
         status = HttpStatusCode.BadRequest
         responseBody = """{"error":"text is required"}"""
 
-        val result = repository.translate("", "en", noDelay)
+        val result = repository.translate("", noDelay)
 
         assertIs<ClientRequestException>(result.exceptionOrNull())
         assertEquals(emptyList(), repository.translations.first())

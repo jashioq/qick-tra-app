@@ -45,6 +45,8 @@ internal fun PlatformShader.setSceneUniforms(
         setUniform("sheetColor", sheetColor.red, sheetColor.green, sheetColor.blue)
         setUniform("grainSize", frost.grainSize.toPx())
         setUniform("grainStrength", frost.grainStrength)
+        // Out of focus, nobody can see it, and it is a lot to compute.
+        setUniform("speckling", 1f - far.coerceAtMost(1f))
     }
 }
 
@@ -63,6 +65,8 @@ uniform float lightDepth;
 uniform float3 sheetColor;
 uniform float grainSize;
 uniform float grainStrength;
+// 1 for grain as it is, 0 for only the haze it adds up to.
+uniform float speckling;
 
 // How much of the full light the sheet lets through at a brightness of 1.
 const float NORMAL_LEVEL = 0.4;
@@ -120,6 +124,10 @@ float3 hazy(float3 color, float2 point) {
 
 // The grain of the frost, as seen on top of a color. With speckled at 0 it is only hazy.
 float3 frosted(float3 color, float2 point, float speckled) {
+    speckled *= speckling;
+    if (speckled <= 0.0) {
+        return hazy(color, point);
+    }
     float speckle = grain(point / grainSize);
     float3 grainy = mix(color, float3(speckle > 0.0 ? 1.0 : 0.0), abs(speckle) * graininess(point) * 2.0);
     return mix(hazy(color, point), grainy, speckled);

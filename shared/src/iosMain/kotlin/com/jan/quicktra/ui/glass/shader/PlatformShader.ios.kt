@@ -48,12 +48,15 @@ private class IosShader(effect: RuntimeEffect) : PlatformShader {
     // A Skia shader cannot change, so each set of uniforms needs a new one.
     override fun toBrush(): Brush = ShaderBrush(builder.makeShader().asComposeShader())
 
-    override fun toEffect(sharp: String, blurred: String, sigma: Float): RenderEffect =
+    override fun toEffect(sharp: String, blurs: Map<String, Float>): RenderEffect =
         ImageFilter.makeRuntimeShader(
             builder,
-            shaderNames = arrayOf(sharp, blurred),
+            shaderNames = arrayOf(sharp, *blurs.keys.toTypedArray()),
             // Null is the layer itself.
-            inputs = arrayOf(null, ImageFilter.makeBlur(sigma, sigma, FilterTileMode.CLAMP)),
+            inputs = arrayOf(
+                null,
+                *blurs.values.map { ImageFilter.makeBlur(it, it, FilterTileMode.CLAMP) }.toTypedArray(),
+            ),
         ).asComposeRenderEffect()
 }
 

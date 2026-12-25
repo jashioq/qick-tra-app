@@ -1,34 +1,40 @@
 package com.jan.quicktra.ui.glass.shader
 
 /**
- * A slab of slightly frosted glass above everything else. Works on a layer with what is under it,
- * which it blurs, lightens and bends at its edge. Around the slab it draws the shadow that falls on it.
+ * A slab of slightly frosted glass above everything else, and what is around it. Works on a layer with
+ * all that is under it. In the slab it blurs, lightens and bends that at the edge. Around it, it takes
+ * it out of focus and draws the shadow that falls on it.
  *
  * The edge is polished. So it is the clearest part, and shows an image turned inside out, as the rim
  * of a thick lens does.
  */
 internal const val SHEET_SHADER = SCENE_SOURCE + EDGE_SOURCE + """
 uniform shader sharp;
+uniform shader soft;
 uniform shader blurred;
-// Top left corner of the layer in the scene.
-uniform float2 origin;
 uniform float2 center;
 uniform float2 halfSize;
 // How much of its own frosting shows, and how much of what is under it.
 uniform float milkiness;
+// How far out of focus everything around it is, from 0 to 1.
+uniform float defocus;
 // How dark its shadow is, and how far that reaches.
 uniform float shadow;
 uniform float shadowReach;
 
-half4 main(float2 position) {
-    float2 coord = position + origin;
+half4 main(float2 coord) {
     float3 shape = box(coord - center, halfSize);
     float d = shape.x;
     float coverage = clamp(0.5 - d, 0.0, 1.0);
     float beyond = clamp(1.0 - d / shadowReach, 0.0, 1.0);
-    float dimmed = shadow * beyond * beyond * beyond * (1.0 - coverage);
+    // --- Around the slab ---
+    float3 around = float3(0.0);
+    if (coverage < 1.0) {
+        around = mix(sharp.eval(coord).rgb, soft.eval(coord).rgb, defocus)
+            * (1.0 - shadow * beyond * beyond * beyond);
+    }
     if (coverage <= 0.0) {
-        return half4(0.0, 0.0, 0.0, dimmed);
+        return half4(half3(around), 1.0);
     }
 
     // --- Light on the slab ---
@@ -48,12 +54,12 @@ half4 main(float2 position) {
 
     // --- What shows through the glass ---
     float bend = edge.bent * edgeWidth * 1.9;
-    float3 under = blurred.eval(position - side * bend).rgb;
+    float3 under = blurred.eval(coord - side * bend).rgb;
     // Each color is bent a little differently.
     float3 clear = float3(
-        sharp.eval(position - side * bend * 0.92).r,
-        sharp.eval(position - side * bend).g,
-        sharp.eval(position - side * bend * 1.08).b
+        sharp.eval(coord - side * bend * 0.92).r,
+        sharp.eval(coord - side * bend).g,
+        sharp.eval(coord - side * bend * 1.08).b
     );
     float polished = smoothstep(0.08, 0.6, edge.lean);
     float3 color = mix(under, clear, 0.75 * polished);
@@ -70,6 +76,6 @@ half4 main(float2 position) {
     color += reflections(coord, d, edge, turning, length(across)) * strength;
 
     color = clamp(color + dither(coord), 0.0, 1.0);
-    return half4(float4(color * coverage, coverage + dimmed));
+    return half4(float4(mix(around, color, coverage), 1.0));
 }
 """

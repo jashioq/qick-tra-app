@@ -19,7 +19,7 @@ interface TranslationRepository {
     fun word(word: String): Flow<TranslatedWord?>
 
     /**
-     * Translates [text] and saves the outcome. [targetLanguage] is a language code, such as "en".
+     * Translates [text] into the [SettingsRepository.translationLanguage] and saves the outcome.
      *
      * A response that comes before the start of [delayRange] is saved and returned at a random point
      * in the range instead, counted from the call. A later one is not held back, and neither is a
@@ -27,7 +27,6 @@ interface TranslationRepository {
      */
     suspend fun translate(
         text: String,
-        targetLanguage: String,
         delayRange: ClosedRange<Duration>,
     ): Result<Translation>
 

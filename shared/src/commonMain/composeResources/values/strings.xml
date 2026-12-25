@@ -9,12 +9,21 @@
     <string name="screen1_translation_error">Could not translate. Please try again.</string>
     <string name="details_back">Back</string>
     <string name="details_delete">Delete</string>
+    <string name="details_delete_title">Delete this phrase?</string>
+    <string name="details_delete_cancel">Cancel</string>
     <string name="details_delete_error">Could not delete. Please try again.</string>
     <string name="words_search_hint">Search words</string>
     <string name="words_search">Search</string>
-    <string name="settings_show_sheet">Show the sheet</string>
-    <string name="settings_sample_1">First plate</string>
-    <string name="settings_sample_2">Second plate</string>
-    <string name="settings_sample_3">Third plate</string>
+    <string name="settings_app_language">App language</string>
+    <string name="settings_app_language_info">The language of the buttons, hints and messages in the app. It doesn’t change your translations.</string>
+    <string name="settings_translation_language">Translation language</string>
+    <string name="settings_translation_language_info">The language that phrases are translated into and words are explained in. It applies to new translations. Those you already have stay as they are.</string>
+    <string name="settings_info">Info: %1$s</string>
+    <string name="settings_save_error">Could not save. Please try again.</string>
+    <string name="language_english">English</string>
+    <string name="language_polish">Polish</string>
+    <!-- Each in itself, so not translated. -->
+    <string name="language_english_own">English</string>
+    <string name="language_polish_own">Polski</string>
     <string name="screen2_received">Received: %1$s</string>
 </resources>

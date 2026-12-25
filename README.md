@@ -16,6 +16,7 @@ All paths are under `shared/src/commonMain/kotlin/com/jan/quicktra/`.
 | `presentation/root` | `RootViewModel`, `RootState` |
 | `presentation/<feature>/<screen>` | One screen |
 | `ui/glass` | Glass UI: the light, the frosted background, glass plates and etching |
+| `ui/language` | Puts the UI into the app language |
 | `navigation` | Routes, nav config, `NavDisplay`s |
 | `domain/model` | App models |
 | `domain/repository` | Repository interfaces |
@@ -39,7 +40,7 @@ There is no use-case layer by default: ViewModels call repositories directly (se
 | `Modifier.glassPlate(cornerRadius, style)` | Makes any component a raised plate of glass |
 | `GlassButton(onClick, enabled, cornerRadius, style)` | A plate that can be clicked, with its content in the center |
 | `GlassBottomSheet(isOpen, onDismiss)` | A sheet of frosted glass that comes up over all screens, see [below](#the-bottom-sheet) |
-| `Modifier.glassClickable(enabled, onClick)` | Only the click of a `GlassButton`, for a plate drawn by something else |
+| `Modifier.glassClickable(enabled, press, onClick)` | Only the click of a `GlassButton`, for a plate drawn by something else. Comes before `glassPlate` |
 | `Modifier.meltingPlates(gap, melt)` | A pill and a circle that melt into one pill as `melt` goes from 0 to 1 |
 | `Modifier.etched(scale, style, contentKey, live)` | Cuts any content into the glass instead of drawing it. `contentKey` and `live` are for text fields |
 | `EtchedText`, `EtchedIcon` | Text and icons that are etched |
@@ -50,7 +51,6 @@ There is no use-case layer by default: ViewModels call repositories directly (se
 | `TiltingLightEffect(tilt)` | Lets tilting the phone push the light away from its target, while it always drifts back |
 | `FlashingLightEffect(light, normalColor, flashes)` | Gives the light its normal color, and flashes it in bright ones while it is loading |
 | `LivelyEffect(isAnimating)` | Keeps the frame rate high during an animation that only changes a shape or a color |
-| `GlassWarmUp()` | Compiles all shaders when the app starts. `App()` has it behind everything else |
 | `rememberDaylightColor(daylight)` | A color for the time of day: blue at 10:00, white at 16:00, amber at 22:00, white at 4:00 |
 
 ```kotlin
@@ -72,9 +72,12 @@ to restyle everything, or pass a style to change a single component:
 ```kotlin
 EtchedText("Play", 17.sp, style = EtchStyle(depth = 1f))
 Modifier.glassPlate(style = GlassPlateStyle(shine = 0.5f))
-EtchedText("Now", 17.sp, style = EtchStyle(emission = 1f)) // glows by itself
+EtchedText("Now", 17.sp, style = EtchStyle(glows = true)) // even away from the light
 Row(Modifier.etched(scale = 24.dp)) { /* anything with a transparent background */ }
 ```
+
+Etched content glows or it doesn't. There is only one strength, `GLOW` in `Etched.kt`. What glows are
+the input bars, the plates of details, and the settings except for their current values.
 
 ### Controlling the light
 
@@ -85,8 +88,8 @@ Screens get the light from the scene, and the effects in `App()` act on three of
 * `target` takes the light somewhere and keeps it there until it is null again. It is a
   fraction of the scene, such as `Offset(0.2f, 0.8f)`. Screens set it with `LightTargetEffect`, which
   sorts out who has the light while one screen follows another. Screen1 sends it to the top center
-  while the keyboard is open, and the details send it to the center of the screen.
-* `nudge` moves it away from its target. On the details, `TiltingLightEffect` sets it: a tilt pushes the
+  while the keyboard is open, and the details send it to the center of the screen, and so does an open bottom sheet.
+* `nudge` moves it away from its target. On the details and with a bottom sheet open, `TiltingLightEffect` sets it: a tilt pushes the
   light within a circle as wide as the screen, and all the while it drifts back. `LightTilt` has the
   sensitivity and the drift. The simulator has no motion sensor, so try it on a phone.
 
@@ -107,6 +110,14 @@ All other properties can be set at any time too, except where an effect in `App(
 while loading the brightness and radius too. `LightOrbit`, `LightFlashes` and `Daylight` hold their
 settings. Don't flash more than three times a second: it can trigger seizures.
 
+### Pressing a plate
+
+A plate that is pressed sinks in a little. Light wells up in it under the finger, runs through it to its
+edges and dies away after the finger is gone. `GlassPress` animates it, `TOUCH_SOURCE` is the light in
+the shaders, and `glassClickable` puts the two together. The plate and all etching inside it look for the
+press by themselves, so there is nothing to do for a new button. The timing is at the top of
+`GlassPress.kt`.
+
 ### The bottom sheet
 
 ```kotlin
@@ -120,7 +131,7 @@ GlassBottomSheet(
 
 It can be called anywhere inside the `GlassScene`, which shows it over everything else. It is as high
 as its content. What doesn't fit on the screen scrolls. While it is open, the light stays in the center
-of the screen.
+of the screen, and tilting the phone moves it like on the details.
 
 * `GlassSheetState.progress` drives everything, from 0, out of sight, to 1, open. The place and size of
   the sheet, the screens moving away under it and the light on both are derived from it. So they stay in
@@ -128,8 +139,9 @@ of the screen.
 * `GlassSurface` is how near something is to the light. The sheet comes from near it, so it starts out
   bright, and the screens move away from it. `setSceneUniforms` turns that into light, so every plate and
   all etching on either of them follows by itself.
-* `recedingUnder` records the screens into a layer. `sheetGlass` draws that layer again under
-  `SHEET_SHADER`, which frosts it and bends it at the edge. Without a sheet, neither costs anything.
+* `recedingUnder` draws the screens into a layer, once, and `SHEET_SHADER` makes the whole picture out of
+  that: the screens out of focus with the shadow on them, and the sheet that frosts them and bends them at
+  its edge. Without a sheet, it costs nothing.
 
 The springs and the sizes are at the top of `GlassSheetState.kt`, `GlassBottomSheet.kt` and
 `SheetGlass.kt`.
@@ -151,6 +163,11 @@ measures the plates in the rendered frames.
 
 `HomeScreen` holds three pages next to each other: the settings, all words, and on the right Screen1,
 where the app starts. Swiping between them closes the keyboard. `MainLayout.kt` has what the main screens share: sizes, paddings and the layout of details.
+
+Details can be left with a swipe to the right that starts anywhere, not only at the edge of the screen.
+`Modifier.swipeToGoBack` does that for any screen with a back button: it reports the swipe to the
+navigation like the system's own, so the screen follows the finger. While screens slide,
+neither can be touched at all: `rememberTouchAfterArrivalNavEntryDecorator` sees to that.
 
 `WordSearch` looks at each word, its reading and its meaning, without regard to case, accents or the
 kind of kana. The best match comes first: the whole text, then a whole word, the start, something
@@ -185,11 +202,15 @@ frames that are cheap to draw, and a smooth one has the slow work done before an
 * The etching is blurred once per shape, in `EtchBlurs`, and not for every pixel of every frame.
 * The shaders skip what doesn't show: the empty area around etched content, and the bent edge on the
   flat face of a plate.
+* The screens under a sheet are drawn once per frame, and without their grain once out of focus.
 
 **No delay the first time**
 
-* `GlassWarmUp` draws all glass once when the app starts, hidden behind it. The GPU compiles a shader
-  when it is first drawn, and again for every new way to draw it, such as faded.
+* The GPU compiles a shader when it is first drawn, and again for some new ways to draw it. The app does
+  nothing about that in advance: iOS keeps what it has compiled, so only the first time after an install
+  or an update can stutter.
+* A blur never changes its size. Each size is a shader of its own, so a growing blur would compile one
+  after the other while it moves. The screens under a sheet fade over to a blurred version instead.
 * `KeyboardWarmUp` lets iOS load its keyboard at the start too.
 * `EtchBlurs` are made in the background, so a new screen can slide in at once. Etched content shows
   a frame or two later. `LocalEtchesAtOnce` turns that off.
@@ -199,7 +220,6 @@ frames that are cheap to draw, and a smooth one has the slow work done before an
 * Anything that waits for a frame causes one. A loop around `withFrameNanos` or an endless animation
   keeps the phone drawing even if nothing changes. Wait with `snapshotFlow` instead.
 * Put a `LivelyEffect` next to an animation that only changes a shape or a color.
-* Add new shaders to `GlassWarmUp`.
 * Judge the speed in a Release build on a phone. Kotlin is not optimized in Debug.
 
 ### Limits
@@ -226,7 +246,22 @@ presentation/<feature>/<screen>/
 * Only `XScreen` touches the ViewModel.
 * `XContent` gets the state and a single `onAction` lambda.
 * No display strings in state or ViewModels. UI text lives in
-  `shared/src/commonMain/composeResources/values/strings.xml`.
+  `shared/src/commonMain/composeResources/values/strings.xml`, and in Polish in `values-pl`, see
+  [Languages](#languages).
+
+## Languages
+
+`Language` has every language of the app. The settings have two, stored by `SettingsRepository`:
+
+* **App language**: of all UI text. Until one is chosen, it is the phone's if the app has it, and
+  English otherwise. `AppLanguage` in `App()` switches it while the app runs, so screens stay as they are.
+* **Translation language**: what new translations are made in. English until one is chosen.
+
+To add one:
+
+1. Add it to `Language` with its ISO 639-1 code, which the service has to know.
+2. Add `composeResources/values-<code>/strings.xml` with all strings. Missing ones show in English.
+3. Add its name to all `strings.xml`, and in itself to `values` only, and both to `SettingsContent`.
 
 ## ViewModels
 
@@ -346,7 +381,7 @@ ViewModel -> TranslationRepository -+-> TranslationRemoteDataSource (HTTP)
                                     +-> TranslationDao (Room)
 ```
 
-`SettingsRepository` is an example: it does not exist today.
+`TranslationRepository` asks `SettingsRepository` for the language to translate into.
 
 ### Repositories
 
@@ -361,8 +396,9 @@ ViewModel -> TranslationRepository -+-> TranslationRemoteDataSource (HTTP)
 
 ### Translations
 
-* `translate(text, targetLanguage, delayRange)` calls the service, saves the response and returns it. If
-  the call or the save fails, the `Result` is a failure and nothing is saved.
+* `translate(text, delayRange)` calls the service, saves the response and returns it. If the call or
+  the save fails, the `Result` is a failure and nothing is saved. It translates into the
+  `translationLanguage` of `SettingsRepository`. What is saved already keeps its language.
 * `delayRange` holds a fast response back, so that a loading animation always shows for a while. A
   response before the start of the range is saved and returned at a random point in the range, counted
   from the call. A later response and a failure are not held back. Screen1 asks for 2 to 5 seconds.
@@ -371,7 +407,7 @@ ViewModel -> TranslationRepository -+-> TranslationRemoteDataSource (HTTP)
 * `translation(id)` is a `Flow` of a single one, which the details show.
 * `words` is a `Flow` of the words of all of them, newest first and each only once, whatever its case.
   Of a word that was translated several times, the newest explanation counts. `word(word)` is a single one.
-* `delete(id)` deletes one for good. There is no undo.
+* `delete(id)` deletes one for good. There is no undo, so the details ask first, in a bottom sheet.
 * The same text translated twice is saved twice.
 * The words of a translation are a JSON column, not a table. `words` is made from the translations in
   memory, and so is the search. Move them to a table when something needs to query them in SQL.
@@ -380,7 +416,7 @@ ViewModel -> TranslationRepository -+-> TranslationRemoteDataSource (HTTP)
 
 ### Reading from DataStore
 
-Every DataStore-backed `Flow` follows `DataStoreOnboardingRepository`:
+Use `observe` and `write` from `PreferencesAccess.kt`. They take care of this:
 
 * `retryWhen`: on a read error, emit the default and try again. Don't use `catch`, which ends the
   flow so later writes are never seen. Check both `androidx.datastore.core.IOException` and
@@ -414,7 +450,7 @@ use case never just forwards a call.
 
 ### What is persisted
 
-The onboarding flag (DataStore) and the translations (Room). Everything else lives in ViewModel state.
+The onboarding flag, the app language and the translation language (DataStore), and the translations (Room). Everything else lives in ViewModel state.
 
 ## Adding a screen
 

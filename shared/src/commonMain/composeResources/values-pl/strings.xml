@@ -1,0 +1,26 @@
+<resources>
+    <string name="onboarding1_title">Wprowadzenie 1</string>
+    <string name="onboarding1_start">Rozpocznij</string>
+    <string name="onboarding2_title">Wprowadzenie 2</string>
+    <string name="onboarding2_finish">Zakończ</string>
+    <string name="onboarding2_save_error">Nie udało się zapisać. Spróbuj ponownie.</string>
+    <string name="screen1_input_hint">Wpisz frazę</string>
+    <string name="screen1_translate">Przetłumacz</string>
+    <string name="screen1_translation_error">Nie udało się przetłumaczyć. Spróbuj ponownie.</string>
+    <string name="details_back">Wstecz</string>
+    <string name="details_delete">Usuń</string>
+    <string name="details_delete_title">Usunąć tę frazę?</string>
+    <string name="details_delete_cancel">Anuluj</string>
+    <string name="details_delete_error">Nie udało się usunąć. Spróbuj ponownie.</string>
+    <string name="words_search_hint">Szukaj słów</string>
+    <string name="words_search">Szukaj</string>
+    <string name="settings_app_language">Język aplikacji</string>
+    <string name="settings_app_language_info">Język przycisków, podpowiedzi i komunikatów w aplikacji. Nie zmienia tłumaczeń.</string>
+    <string name="settings_translation_language">Język tłumaczeń</string>
+    <string name="settings_translation_language_info">Język, na który tłumaczone są frazy i w którym objaśniane są słowa. Dotyczy nowych tłumaczeń. Dotychczasowe pozostają bez zmian.</string>
+    <string name="settings_info">Informacje: %1$s</string>
+    <string name="settings_save_error">Nie udało się zapisać. Spróbuj ponownie.</string>
+    <string name="language_english">Angielski</string>
+    <string name="language_polish">Polski</string>
+    <string name="screen2_received">Otrzymano: %1$s</string>
+</resources>

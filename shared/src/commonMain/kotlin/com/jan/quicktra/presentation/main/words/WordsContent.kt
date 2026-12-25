@@ -1,7 +1,6 @@
 package com.jan.quicktra.presentation.main.words
 
 import androidx.compose.animation.core.EaseInOut
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +17,6 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -32,7 +30,6 @@ import androidx.compose.ui.unit.sp
 import com.jan.quicktra.domain.model.TranslatedWord
 import com.jan.quicktra.presentation.main.BAR_GAP
 import com.jan.quicktra.presentation.main.BAR_HEIGHT
-import com.jan.quicktra.presentation.main.DIM_GLOW
 import com.jan.quicktra.presentation.main.PLATE_GAP
 import com.jan.quicktra.presentation.main.SIDE_PADDING
 import com.jan.quicktra.presentation.main.TEXT_PADDING
@@ -123,8 +120,6 @@ private fun SearchBar(
 ) {
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
-    // Lights up once there is something to search for.
-    val iconGlow by animateFloatAsState(if (state.query.isNotBlank()) 1f else DIM_GLOW)
 
     Row(
         modifier = modifier
@@ -157,7 +152,7 @@ private fun SearchBar(
                 icon = GlassIcons.Search,
                 size = ICON_SIZE,
                 contentDescription = stringResource(Res.string.words_search),
-                style = EtchStyle(emission = iconGlow),
+                style = EtchStyle(glows = true),
             )
         }
     }

@@ -25,7 +25,10 @@ class DetailsViewModel(
         when (action) {
             // Handled by the screen.
             DetailsAction.BackClicked -> Unit
-            DetailsAction.DeleteClicked -> delete()
+            DetailsAction.DeleteClicked ->
+                _state.update { it.copy(isConfirmingDelete = true, error = null) }
+            DetailsAction.DeleteConfirmed -> delete()
+            DetailsAction.DeleteDismissed -> _state.update { it.copy(isConfirmingDelete = false) }
             DetailsAction.NavigationHandled -> _state.update { it.copy(navigation = null) }
         }
     }
@@ -37,7 +40,11 @@ class DetailsViewModel(
         viewModelScope.launch {
             repository.delete(translationId)
                 // Still deleting as far as the button is concerned: there is nothing left to delete.
-                .onSuccess { _state.update { it.copy(navigation = DetailsNavigation.Back) } }
+                .onSuccess {
+                    _state.update {
+                        it.copy(isConfirmingDelete = false, navigation = DetailsNavigation.Back)
+                    }
+                }
                 .onFailure {
                     _state.update { it.copy(isDeleting = false, error = DetailsError.DeleteFailed) }
                 }

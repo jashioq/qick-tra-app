@@ -25,7 +25,6 @@ import kotlinx.coroutines.launch
 private val FONT_SIZE = 20.sp
 
 // Of the hint. Much less than the text.
-private const val HINT_GLOW = 0.3f
 
 /**
  * A single line of glowing text to type into, [etched] into the glass. It brings no plate. The key of
@@ -75,12 +74,12 @@ internal fun EtchedTextField(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (text.isEmpty()) {
-                    EtchedText(hint, FONT_SIZE, style = EtchStyle(emission = HINT_GLOW))
+                    EtchedText(hint, FONT_SIZE, style = EtchStyle(glows = true))
                 }
                 // The padding matches EtchedText and keeps the cursor off the edge of the mask.
                 val etching = Modifier.etched(
                     scale = 20.dp,
-                    style = EtchStyle(emission = 1f),
+                    style = EtchStyle(glows = true),
                     contentKey = text,
                     // The cursor blinks and can be moved.
                     live = isFocused,

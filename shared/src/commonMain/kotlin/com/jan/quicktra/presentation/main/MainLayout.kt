@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import com.jan.quicktra.navigation.swipeToGoBack
 import com.jan.quicktra.ui.glass.EtchStyle
 import com.jan.quicktra.ui.glass.EtchedIcon
 import com.jan.quicktra.ui.glass.EtchedText
@@ -50,9 +51,6 @@ internal val EDGE_PADDING = 16.dp
 /** Above and below the text on a plate. */
 internal val TEXT_PADDING = 16.dp
 
-/** Of the hint in an input, and of an icon that has nothing to do yet. */
-internal const val DIM_GLOW = 0.3f
-
 /** Where the light goes while the keyboard is open, right above the bar. */
 internal val LIGHT_ABOVE_BAR = Offset(0.5f, 0f)
 
@@ -60,9 +58,6 @@ internal val LIGHT_ABOVE_BAR = Offset(0.5f, 0f)
 internal val LIGHT_IN_CENTER = Offset(0.5f, 0.5f)
 
 private val DETAILS_ICON_SIZE = 30.dp
-
-// Like what is typed into the bar.
-private val GLOWING = EtchStyle(emission = 1f)
 
 /**
  * Around a list over the whole screen, whose items bring the gap below them. The insets are part of
@@ -82,7 +77,8 @@ internal fun listPadding(): PaddingValues {
 }
 
 /**
- * Details of something: [plates] that scroll, and a button to go back above them.
+ * Details of something: [plates] that scroll, and a button to go back above them. A swipe to the right
+ * goes back too.
  *
  * @param buttons more buttons, at the other end.
  */
@@ -93,7 +89,7 @@ internal fun DetailsLayout(
     buttons: @Composable RowScope.() -> Unit = {},
     plates: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize().swipeToGoBack()) {
         // The insets are inside the scrolling part, so it can be seen under the system bars.
         Column(
             modifier = Modifier
@@ -137,6 +133,6 @@ internal fun DetailsPlate(text: String, fontSize: TextUnit) {
             .fillMaxWidth()
             .glassPlate(cornerRadius = BAR_HEIGHT / 2)
             .padding(horizontal = SIDE_PADDING, vertical = TEXT_PADDING),
-        style = GLOWING,
+        style = EtchStyle(glows = true),
     )
 }

@@ -40,6 +40,7 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
                 rememberResultEventBusNavEntryDecorator(),
+                rememberTouchAfterArrivalNavEntryDecorator(),
             ),
             transitionSpec = { slide(SlideDirection.Start) },
             popTransitionSpec = { slide(SlideDirection.End) },

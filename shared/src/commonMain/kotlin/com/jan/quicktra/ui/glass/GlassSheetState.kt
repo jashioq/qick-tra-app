@@ -18,7 +18,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.layer.GraphicsLayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -82,9 +81,6 @@ internal class GlassSheetState(private val coroutineScope: CoroutineScope) {
     /** How far it can be pulled up from there at most, however long the finger's way is. */
     var maxStretch by mutableFloatStateOf(0f)
 
-    /** What is under it, as it was last drawn. Only while there is a sheet. */
-    var backdrop: GraphicsLayer? = null
-
     /** It comes from close to the light. */
     val surface = GlassSurface(paleness = SHEET_PALENESS) { (1f - progress).coerceAtLeast(0f) }
 
@@ -115,13 +111,6 @@ internal class GlassSheetState(private val coroutineScope: CoroutineScope) {
         this.content = content
         isOpen = true
         move(OPENING)
-    }
-
-    /** Without an animation. */
-    fun openAtOnce(content: @Composable ColumnScope.() -> Unit) {
-        this.content = content
-        isOpen = true
-        progress = 1f
     }
 
     /** Does nothing if [owner] no longer has the sheet, or the user has closed it already. */

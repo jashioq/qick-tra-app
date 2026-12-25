@@ -10,10 +10,12 @@ import com.jan.quicktra.domain.model.TranslatedWord
 import com.jan.quicktra.domain.model.Translation
 import com.jan.quicktra.domain.model.isSameWordAs
 import com.jan.quicktra.domain.model.uniqueWords
+import com.jan.quicktra.domain.repository.SettingsRepository
 import com.jan.quicktra.domain.repository.TranslationRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -23,6 +25,7 @@ import kotlin.time.Instant
 class DefaultTranslationRepository(
     private val remoteDataSource: TranslationRemoteDataSource,
     private val translationDao: TranslationDao,
+    private val settingsRepository: SettingsRepository,
 ) : TranslationRepository {
 
     override val translations: Flow<List<Translation>> =
@@ -39,11 +42,10 @@ class DefaultTranslationRepository(
 
     override suspend fun translate(
         text: String,
-        targetLanguage: String,
         delayRange: ClosedRange<Duration>,
     ): Result<Translation> =
         try {
-            val request = TranslationRequest(text, targetLanguage)
+            val request = TranslationRequest(text, settingsRepository.translationLanguage.first().code)
             val response = delayWithin(delayRange) { remoteDataSource.translate(request) }
             val entity = response.toEntity(request)
             val id = translationDao.insert(entity)

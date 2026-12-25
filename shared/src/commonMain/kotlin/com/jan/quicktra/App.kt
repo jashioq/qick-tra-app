@@ -16,10 +16,10 @@ import com.jan.quicktra.presentation.root.RootState
 import com.jan.quicktra.presentation.root.RootViewModel
 import com.jan.quicktra.ui.glass.FlashingLightEffect
 import com.jan.quicktra.ui.glass.GlassScene
-import com.jan.quicktra.ui.glass.GlassWarmUp
 import com.jan.quicktra.ui.glass.OrbitingLightEffect
 import com.jan.quicktra.ui.glass.rememberDaylightColor
 import com.jan.quicktra.ui.glass.rememberLightState
+import com.jan.quicktra.ui.language.AppLanguage
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -27,23 +27,26 @@ fun App(
     viewModel: RootViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
 
     MaterialTheme(colorScheme = darkColorScheme()) {
-        // Hidden behind the surface.
-        GlassWarmUp()
         Surface(modifier = Modifier.fillMaxSize()) {
-            AnimatedContent(targetState = state) { rootState ->
-                when (rootState) {
-                    // Blank splash while the stored flag is being read.
-                    RootState.Loading -> Box(Modifier.fillMaxSize())
-                    RootState.Onboarding -> OnboardingNavigation()
-                    RootState.Main -> {
-                        val daylight = rememberDaylightColor()
-                        val light = rememberLightState(color = daylight)
-                        FlashingLightEffect(light, normalColor = daylight)
-                        GlassScene(light) {
-                            OrbitingLightEffect(light)
-                            MainNavigation()
+            // Without it, texts could show in the wrong language for a moment.
+            val language = appLanguage ?: return@Surface
+            AppLanguage(language) {
+                AnimatedContent(targetState = state) { rootState ->
+                    when (rootState) {
+                        // Blank splash while the stored flag is being read.
+                        RootState.Loading -> Box(Modifier.fillMaxSize())
+                        RootState.Onboarding -> OnboardingNavigation()
+                        RootState.Main -> {
+                            val daylight = rememberDaylightColor()
+                            val light = rememberLightState(color = daylight)
+                            FlashingLightEffect(light, normalColor = daylight)
+                            GlassScene(light) {
+                                OrbitingLightEffect(light)
+                                MainNavigation()
+                            }
                         }
                     }
                 }

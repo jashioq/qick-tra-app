@@ -18,9 +18,10 @@ internal interface PlatformShader {
 
     /**
      * An effect that draws a layer with the uniforms set so far. The shader gets what the layer shows
-     * as the `uniform shader` called [sharp], and the same blurred by [sigma] pixels as [blurred].
+     * as the `uniform shader` called [sharp], and the same blurred for each of [blurs]: a name, and by
+     * how many pixels.
      */
-    fun toEffect(sharp: String, blurred: String, sigma: Float): RenderEffect
+    fun toEffect(sharp: String, blurs: Map<String, Float>): RenderEffect
 }
 
 /** Null where the platform cannot run custom shaders (Android below 13). */
