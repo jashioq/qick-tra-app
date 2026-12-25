@@ -12,7 +12,7 @@ sealed interface Route : NavKey {
     @Serializable
     data object Onboarding2 : Route
 
-    /** Screen1 and the words to the left of it. */
+    /** Screen1, and to the left of it the words and the settings. */
     @Serializable
     data object Home : Route
 

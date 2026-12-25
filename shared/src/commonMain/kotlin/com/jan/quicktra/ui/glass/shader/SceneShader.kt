@@ -1,12 +1,33 @@
 package com.jan.quicktra.ui.glass.shader
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Density
 import com.jan.quicktra.ui.glass.GlassSceneState
+import com.jan.quicktra.ui.glass.GlassSurface
 
-/** Sets everything [SCENE_SOURCE] needs. */
-internal fun PlatformShader.setSceneUniforms(scene: GlassSceneState, density: Density) {
+// How the light changes for a surface that has moved all the way towards it or away from it.
+private const val NEAR_BRIGHTNESS = 1.4f
+private const val FAR_BRIGHTNESS = 0.3f
+// Both ways: near it covers more of the surface, and from afar it is spread out.
+private const val NEAR_RADIUS = 0.45f
+private const val FAR_RADIUS = 0.35f
+private const val FAR_DEPTH = 0.6f
+private const val FAR_DARKNESS = 0.2f
+
+/** Sets everything [SCENE_SOURCE] needs, for glass that belongs to [surface]. */
+internal fun PlatformShader.setSceneUniforms(
+    scene: GlassSceneState,
+    surface: GlassSurface,
+    density: Density,
+) {
     val light = scene.light
     val frost = scene.frost
+    val nearness = surface.nearness()
+    val near = nearness.coerceAtLeast(0f)
+    val far = (-nearness).coerceAtLeast(0f)
+    // Whatever is paler scatters more of the light, wherever that is.
+    val sheetColor = lerp(lerp(frost.color, light.color, surface.paleness), Color.Black, far * FAR_DARKNESS)
     with(density) {
         setUniform(
             "light",
@@ -14,10 +35,14 @@ internal fun PlatformShader.setSceneUniforms(scene: GlassSceneState, density: De
             light.position.y * scene.size.height,
         )
         setUniform("lightColor", light.color.red, light.color.green, light.color.blue)
-        setUniform("brightness", light.brightness)
-        setUniform("lightRadius", light.radius.toPx())
-        setUniform("lightDepth", light.depth.toPx())
-        setUniform("sheetColor", frost.color.red, frost.color.green, frost.color.blue)
+        setUniform(
+            "brightness",
+            light.brightness * (1f + NEAR_BRIGHTNESS * near) * (1f - FAR_BRIGHTNESS * far),
+        )
+        setUniform("nearness", near)
+        setUniform("lightRadius", light.radius.toPx() * (1f + NEAR_RADIUS * near + FAR_RADIUS * far))
+        setUniform("lightDepth", light.depth.toPx() * (1f + FAR_DEPTH * far))
+        setUniform("sheetColor", sheetColor.red, sheetColor.green, sheetColor.blue)
         setUniform("grainSize", frost.grainSize.toPx())
         setUniform("grainStrength", frost.grainStrength)
     }
@@ -31,6 +56,8 @@ internal const val SCENE_SOURCE = """
 uniform float2 light;
 uniform float3 lightColor;
 uniform float brightness;
+// 0 at the usual distance to the light, 1 for what has come close to it.
+uniform float nearness;
 uniform float lightRadius;
 uniform float lightDepth;
 uniform float3 sheetColor;

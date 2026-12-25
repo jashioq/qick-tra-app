@@ -12,5 +12,9 @@
     <string name="details_delete_error">Could not delete. Please try again.</string>
     <string name="words_search_hint">Search words</string>
     <string name="words_search">Search</string>
+    <string name="settings_show_sheet">Show the sheet</string>
+    <string name="settings_sample_1">First plate</string>
+    <string name="settings_sample_2">Second plate</string>
+    <string name="settings_sample_3">Third plate</string>
     <string name="screen2_received">Received: %1$s</string>
 </resources>

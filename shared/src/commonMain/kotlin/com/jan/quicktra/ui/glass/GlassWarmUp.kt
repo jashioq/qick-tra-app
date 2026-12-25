@@ -48,6 +48,9 @@ fun GlassWarmUp() {
                     scaleY = 0.93f
                 },
             )
+            // A sheet, and what is under one.
+            val sheet = LocalGlassScene.current.sheet
+            LaunchedEffect(sheet) { sheet.openAtOnce { Glass() } }
         }
     }
 }

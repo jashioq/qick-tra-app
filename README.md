@@ -38,6 +38,7 @@ There is no use-case layer by default: ViewModels call repositories directly (se
 | `FrostedBackground()` | The frosted sheet with the light behind it. `MainNavigation` puts one behind all screens |
 | `Modifier.glassPlate(cornerRadius, style)` | Makes any component a raised plate of glass |
 | `GlassButton(onClick, enabled, cornerRadius, style)` | A plate that can be clicked, with its content in the center |
+| `GlassBottomSheet(isOpen, onDismiss)` | A sheet of frosted glass that comes up over all screens, see [below](#the-bottom-sheet) |
 | `Modifier.glassClickable(enabled, onClick)` | Only the click of a `GlassButton`, for a plate drawn by something else |
 | `Modifier.meltingPlates(gap, melt)` | A pill and a circle that melt into one pill as `melt` goes from 0 to 1 |
 | `Modifier.etched(scale, style, contentKey, live)` | Cuts any content into the glass instead of drawing it. `contentKey` and `live` are for text fields |
@@ -106,6 +107,33 @@ All other properties can be set at any time too, except where an effect in `App(
 while loading the brightness and radius too. `LightOrbit`, `LightFlashes` and `Daylight` hold their
 settings. Don't flash more than three times a second: it can trigger seizures.
 
+### The bottom sheet
+
+```kotlin
+GlassBottomSheet(
+    isOpen = state.isSheetOpen,
+    onDismiss = { onAction(SettingsAction.SheetDismissed) },
+) {
+    /* plates */
+}
+```
+
+It can be called anywhere inside the `GlassScene`, which shows it over everything else. It is as high
+as its content. What doesn't fit on the screen scrolls. While it is open, the light stays in the center
+of the screen.
+
+* `GlassSheetState.progress` drives everything, from 0, out of sight, to 1, open. The place and size of
+  the sheet, the screens moving away under it and the light on both are derived from it. So they stay in
+  step, whether a spring or a finger moves it. Above 1 the sheet is pulled up and resists.
+* `GlassSurface` is how near something is to the light. The sheet comes from near it, so it starts out
+  bright, and the screens move away from it. `setSceneUniforms` turns that into light, so every plate and
+  all etching on either of them follows by itself.
+* `recedingUnder` records the screens into a layer. `sheetGlass` draws that layer again under
+  `SHEET_SHADER`, which frosts it and bends it at the edge. Without a sheet, neither costs anything.
+
+The springs and the sizes are at the top of `GlassSheetState.kt`, `GlassBottomSheet.kt` and
+`SheetGlass.kt`.
+
 ### Revealing a translation
 
 `Screen1Animation` runs the steps from the click to the finished list, and has their durations at the
@@ -121,8 +149,8 @@ measures the plates in the rendered frames.
 
 ### Searching words
 
-`HomeScreen` holds two pages next to each other: all words on the left and Screen1, where the app
-starts, on the right. Swiping between them closes the keyboard. `MainLayout.kt` has what the main screens share: sizes, paddings and the layout of details.
+`HomeScreen` holds three pages next to each other: the settings, all words, and on the right Screen1,
+where the app starts. Swiping between them closes the keyboard. `MainLayout.kt` has what the main screens share: sizes, paddings and the layout of details.
 
 `WordSearch` looks at each word, its reading and its meaning, without regard to case, accents or the
 kind of kana. The best match comes first: the whole text, then a whole word, the start, something
@@ -177,7 +205,7 @@ frames that are cheap to draw, and a smooth one has the slow work done before an
 ### Limits
 
 * A plate paints the sheet it lies on, not what is really under it. A plate on top of another plate
-  hides that one.
+  hides that one. Only the bottom sheet shows what is really under it.
 * The edge of a plate is never wider than its corner radius.
 * Only the alpha of etched content counts. A color emoji becomes a solid shape.
 * The etching assumes the default brightening of a plate (`PLATE_FACE` in `EtchShader.kt`).
@@ -280,7 +308,7 @@ Finishing onboarding only flips the stored flag, and `App()` swaps the root.
   files touch the back stack. Screens take plain lambdas (`onNext`, `onOpenScreen2`).
 * Entry decorators give each entry its own saved state and ViewModel, plus the result bus.
 * Route arguments reach the ViewModel as Koin parameters: `koinViewModel { parametersOf(text) }`.
-* `Route.Home` is Screen1 and the words. Swiping between the two is a pager, not navigation.
+* `Route.Home` is Screen1, the words and the settings. Swiping between them is a pager, not navigation.
 * Screens of `MainNavigation` slide by the full width, over one `FrostedBackground` that stays in place.
   They don't draw a background of their own.
 * Back is handled by `NavDisplay` (system / predictive back, iOS edge swipe). Don't intercept it.

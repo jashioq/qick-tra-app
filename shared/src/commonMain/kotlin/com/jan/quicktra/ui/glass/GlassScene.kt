@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -38,7 +39,11 @@ data class Frost(
 
 /** What everything in a [GlassScene] shares. */
 @Stable
-class GlassSceneState internal constructor(light: LightState, frost: Frost) {
+class GlassSceneState internal constructor(
+    light: LightState,
+    frost: Frost,
+    internal val sheet: GlassSheetState,
+) {
     var light by mutableStateOf(light)
         internal set
     var frost by mutableStateOf(frost)
@@ -89,6 +94,8 @@ val LocalGlassScene = staticCompositionLocalOf<GlassSceneState> {
  * One light shared by everything inside: every [FrostedBackground] shows it and every [glassPlate]
  * reacts to it. It draws nothing itself. Put it around the navigation to keep the same light across
  * screens.
+ *
+ * It is also where a [GlassBottomSheet] opens, over everything else.
  */
 @Composable
 fun GlassScene(
@@ -97,14 +104,19 @@ fun GlassScene(
     frost: Frost = Frost(),
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val scene = remember { GlassSceneState(light, frost) }
+    val coroutineScope = rememberCoroutineScope()
+    val scene = remember { GlassSceneState(light, frost, GlassSheetState(coroutineScope)) }
     scene.light = light
     scene.frost = frost
 
     CompositionLocalProvider(LocalGlassScene provides scene) {
         Box(
             modifier = modifier.fillMaxSize().sceneFrameRate(scene).onPlaced(scene::onPlaced),
-            content = content,
-        )
+        ) {
+            CompositionLocalProvider(LocalGlassSurface provides scene.sheet.surfaceBelow) {
+                Box(Modifier.fillMaxSize().recedingUnder(scene.sheet), content = content)
+            }
+            GlassSheetHost(scene.sheet)
+        }
     }
 }

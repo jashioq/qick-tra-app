@@ -5,14 +5,17 @@ import android.graphics.BitmapShader
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlin.math.ceil
 
@@ -37,6 +40,15 @@ private class AndroidShader(source: String) : PlatformShader {
     )
 
     override fun toBrush(): Brush = brush
+
+    // Android hands a shader only one version of the layer, so both are the blurred one.
+    override fun toEffect(sharp: String, blurred: String, sigma: Float): RenderEffect {
+        val blur = AndroidRenderEffect.createBlurEffect(sigma, sigma, Shader.TileMode.CLAMP)
+        return AndroidRenderEffect.createChainEffect(
+            AndroidRenderEffect.createRuntimeShaderEffect(shader, blurred),
+            blur,
+        ).asComposeRenderEffect()
+    }
 }
 
 internal actual fun ImageBitmap.blurred(sigma: Float, margin: Int, scale: Float): ImageBitmap {

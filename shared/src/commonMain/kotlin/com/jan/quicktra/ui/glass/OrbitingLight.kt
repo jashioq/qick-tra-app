@@ -23,7 +23,9 @@ import kotlin.math.sin
 import kotlinx.coroutines.flow.first
 
 private const val MAX_STEP_SECONDS = 0.1f
-private val CENTER = Offset(0.5f, 0.5f)
+
+/** Of the scene. Where the light goes while loading and while a sheet is open. */
+internal val CENTER = Offset(0.5f, 0.5f)
 
 // Closer than this, and slower than this per second, the light has arrived. In pixels.
 private const val ARRIVED = 0.25f

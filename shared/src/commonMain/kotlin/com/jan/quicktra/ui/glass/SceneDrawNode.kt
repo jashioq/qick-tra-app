@@ -56,7 +56,7 @@ internal abstract class SceneDrawNode(shaderSource: String) :
         val scene = currentValueOf(LocalGlassScene)
         if (shader != null) {
             if (!prepare(shader)) return
-            shader.setSceneUniforms(scene, density = this)
+            shader.setSceneUniforms(scene, currentValueOf(LocalGlassSurface), density = this)
             setUniforms(shader, topLeft)
             translate(-topLeft.x, -topLeft.y) {
                 val bleed = bleed()

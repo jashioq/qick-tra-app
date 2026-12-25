@@ -2,6 +2,7 @@ package com.jan.quicktra.ui.glass.shader
 
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.RenderEffect
 
 /** A custom shader: AGSL on Android, SkSL on iOS. */
 internal interface PlatformShader {
@@ -14,6 +15,12 @@ internal interface PlatformShader {
 
     /** A brush that draws with the uniforms set so far. */
     fun toBrush(): Brush
+
+    /**
+     * An effect that draws a layer with the uniforms set so far. The shader gets what the layer shows
+     * as the `uniform shader` called [sharp], and the same blurred by [sigma] pixels as [blurred].
+     */
+    fun toEffect(sharp: String, blurred: String, sigma: Float): RenderEffect
 }
 
 /** Null where the platform cannot run custom shaders (Android below 13). */

@@ -2,8 +2,10 @@ package com.jan.quicktra.ui.glass.shader
 
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeImageBitmap
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asComposeShader
 import androidx.compose.ui.graphics.asSkiaBitmap
 import kotlin.math.ceil
@@ -45,6 +47,14 @@ private class IosShader(effect: RuntimeEffect) : PlatformShader {
 
     // A Skia shader cannot change, so each set of uniforms needs a new one.
     override fun toBrush(): Brush = ShaderBrush(builder.makeShader().asComposeShader())
+
+    override fun toEffect(sharp: String, blurred: String, sigma: Float): RenderEffect =
+        ImageFilter.makeRuntimeShader(
+            builder,
+            shaderNames = arrayOf(sharp, blurred),
+            // Null is the layer itself.
+            inputs = arrayOf(null, ImageFilter.makeBlur(sigma, sigma, FilterTileMode.CLAMP)),
+        ).asComposeRenderEffect()
 }
 
 internal actual fun ImageBitmap.blurred(sigma: Float, margin: Int, scale: Float): ImageBitmap {
