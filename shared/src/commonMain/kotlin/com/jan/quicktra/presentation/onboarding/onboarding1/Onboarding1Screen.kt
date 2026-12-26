@@ -19,7 +19,7 @@ fun Onboarding1Screen(
         state = state,
         onAction = { action ->
             when (action) {
-                Onboarding1Action.StartClicked -> next()
+                Onboarding1Action.NextClicked -> next()
             }
         },
     )

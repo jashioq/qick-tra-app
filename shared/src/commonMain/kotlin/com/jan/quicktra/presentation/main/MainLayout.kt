@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jan.quicktra.navigation.swipeToGoBack
 import com.jan.quicktra.ui.glass.EtchStyle
 import com.jan.quicktra.ui.glass.EtchedIcon
@@ -51,10 +52,16 @@ internal val EDGE_PADDING = 16.dp
 /** Above and below the text on a plate. */
 internal val TEXT_PADDING = 16.dp
 
+/** Of a name in a plate as high as the bar, such as that of a setting. */
+internal val BAR_FONT_SIZE = 20.sp
+
+/** To both sides of it, like that of the text in the search bar. */
+internal val BAR_TEXT_PADDING = 22.dp
+
 /** Where the light goes while the keyboard is open, right above the bar. */
 internal val LIGHT_ABOVE_BAR = Offset(0.5f, 0f)
 
-/** Where it stays while details are shown. */
+/** Where it stays while details are shown, and during most of the onboarding. */
 internal val LIGHT_IN_CENTER = Offset(0.5f, 0.5f)
 
 private val DETAILS_ICON_SIZE = 30.dp

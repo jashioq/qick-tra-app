@@ -22,19 +22,29 @@ internal fun <T : Any> rememberTouchAfterArrivalNavEntryDecorator(): NavEntryDec
         // The navigation only resumes a screen once it has arrived.
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         Box(
-            Modifier.pointerInput(lifecycle) {
-                awaitEachGesture {
-                    // Before anything on the screen gets it.
-                    var event = awaitPointerEvent(PointerEventPass.Initial)
-                    // A swipe back that has started moves the screen as well, but has to go on.
-                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@awaitEachGesture
-                    while (true) {
-                        event.changes.forEach { it.consume() }
-                        if (event.changes.none { it.pressed }) break
-                        event = awaitPointerEvent(PointerEventPass.Initial)
-                    }
-                }
+            Modifier.touchableAfterArrival(lifecycle) {
+                lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
             },
         ) { entry.Content() }
     }
 }
+
+/**
+ * The same for anything that slides.
+ *
+ * @param key what [hasArrived] asks. Another one starts over.
+ */
+internal fun Modifier.touchableAfterArrival(key: Any, hasArrived: () -> Boolean): Modifier =
+    pointerInput(key) {
+        awaitEachGesture {
+            // Before anything on the screen gets it.
+            var event = awaitPointerEvent(PointerEventPass.Initial)
+            // A swipe back that has started moves the screen as well, but has to go on.
+            if (hasArrived()) return@awaitEachGesture
+            while (true) {
+                event.changes.forEach { it.consume() }
+                if (event.changes.none { it.pressed }) break
+                event = awaitPointerEvent(PointerEventPass.Initial)
+            }
+        }
+    }

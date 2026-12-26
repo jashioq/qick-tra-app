@@ -1,54 +1,53 @@
 package com.jan.quicktra.presentation.onboarding.onboarding2
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.jan.quicktra.domain.model.Language
+import com.jan.quicktra.presentation.main.LanguagePlate
+import com.jan.quicktra.presentation.main.nameInAppLanguage
+import com.jan.quicktra.presentation.onboarding.OnboardingLayout
+import com.jan.quicktra.presentation.onboarding.OnboardingText
+import com.jan.quicktra.ui.glass.FrostedBackground
+import com.jan.quicktra.ui.glass.GlassScene
+import com.jan.quicktra.ui.glass.rememberLightState
+import org.jetbrains.compose.resources.stringResource
 import quicktra.shared.generated.resources.Res
 import quicktra.shared.generated.resources.onboarding2_finish
 import quicktra.shared.generated.resources.onboarding2_save_error
 import quicktra.shared.generated.resources.onboarding2_title
-import org.jetbrains.compose.resources.stringResource
 
+/** Asks for the language to translate into. */
 @Composable
 fun Onboarding2Content(
     state: Onboarding2State,
     onAction: (Onboarding2Action) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(modifier = modifier) { innerPadding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(Res.string.onboarding2_title),
-                style = MaterialTheme.typography.headlineMedium,
+    OnboardingLayout(
+        title = stringResource(Res.string.onboarding2_title),
+        button = stringResource(Res.string.onboarding2_finish),
+        onButtonClick = { onAction(Onboarding2Action.FinishClicked) },
+        modifier = modifier,
+    ) {
+        Language.entries.forEach { language ->
+            val isSelected = language == state.language
+            LanguagePlate(
+                name = stringResource(language.nameInAppLanguage),
+                onClick = { onAction(Onboarding2Action.LanguageClicked(language)) },
+                modifier = Modifier.semantics { selected = isSelected },
+                isChecked = isSelected,
             )
-            Button(
-                onClick = { onAction(Onboarding2Action.FinishClicked) },
-                enabled = !state.isSaving,
-            ) {
-                Text(stringResource(Res.string.onboarding2_finish))
-            }
-            when (state.error) {
-                Onboarding2Error.SaveFailed -> Text(
-                    text = stringResource(Res.string.onboarding2_save_error),
-                    color = MaterialTheme.colorScheme.error,
-                )
+        }
+        when (state.error) {
+            Onboarding2Error.SaveFailed ->
+                OnboardingText(stringResource(Res.string.onboarding2_save_error), fontSize = 18.sp)
 
-                null -> Unit
-            }
+            null -> Unit
         }
     }
 }
@@ -57,9 +56,12 @@ fun Onboarding2Content(
 @Composable
 private fun Onboarding2ContentPreview() {
     MaterialTheme {
-        Onboarding2Content(
-            state = Onboarding2State(error = Onboarding2Error.SaveFailed),
-            onAction = {},
-        )
+        GlassScene(rememberLightState()) {
+            FrostedBackground()
+            Onboarding2Content(
+                state = Onboarding2State(Language.English, error = Onboarding2Error.SaveFailed),
+                onAction = {},
+            )
+        }
     }
 }

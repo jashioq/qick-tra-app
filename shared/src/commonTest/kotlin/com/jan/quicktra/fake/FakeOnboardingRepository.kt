@@ -22,4 +22,10 @@ class FakeOnboardingRepository(isFinished: Boolean = false) : OnboardingReposito
         finished.value = true
         return Result.success(Unit)
     }
+
+    override suspend fun resetOnboarding(): Result<Unit> {
+        failure?.let { return Result.failure(it) }
+        finished.value = false
+        return Result.success(Unit)
+    }
 }

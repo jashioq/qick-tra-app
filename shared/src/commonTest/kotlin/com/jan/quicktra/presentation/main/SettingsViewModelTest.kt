@@ -1,6 +1,7 @@
 package com.jan.quicktra.presentation.main
 
 import com.jan.quicktra.domain.model.Language
+import com.jan.quicktra.fake.FakeOnboardingRepository
 import com.jan.quicktra.fake.FakeSettingsRepository
 import com.jan.quicktra.presentation.MainDispatcherTest
 import com.jan.quicktra.presentation.main.settings.LanguageSetting
@@ -14,6 +15,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -22,7 +24,8 @@ import kotlinx.coroutines.test.runTest
 class SettingsViewModelTest : MainDispatcherTest() {
 
     private val repository = FakeSettingsRepository()
-    private val viewModel by lazy { SettingsViewModel(repository) }
+    private val onboarding = FakeOnboardingRepository(isFinished = true)
+    private val viewModel by lazy { SettingsViewModel(repository, onboarding, isDebugBuild = true) }
     private val state get() = viewModel.state.value
 
     private fun TestScope.act(action: SettingsAction) {
@@ -88,5 +91,22 @@ class SettingsViewModelTest : MainDispatcherTest() {
         act(SettingsAction.LanguageClicked(LanguageSetting.App, Language.Polish))
         assertNull(state.error)
         assertFalse(state.isSheetOpen)
+    }
+
+    @Test
+    fun aDebugBuildCanResetTheOnboarding() = runTest {
+        assertTrue(state.canResetOnboarding)
+        act(SettingsAction.ResetOnboardingClicked)
+        assertFalse(onboarding.isOnboardingFinished.first())
+    }
+
+    @Test
+    fun noOtherBuildCan() = runTest {
+        val viewModel = SettingsViewModel(repository, onboarding, isDebugBuild = false)
+        assertFalse(viewModel.state.value.canResetOnboarding)
+
+        viewModel.onAction(SettingsAction.ResetOnboardingClicked)
+        runCurrent()
+        assertTrue(onboarding.isOnboardingFinished.first())
     }
 }

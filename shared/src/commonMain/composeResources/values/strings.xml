@@ -1,8 +1,8 @@
 <resources>
-    <string name="onboarding1_title">Onboarding 1</string>
-    <string name="onboarding1_start">Start</string>
-    <string name="onboarding2_title">Onboarding 2</string>
-    <string name="onboarding2_finish">Finish</string>
+    <string name="onboarding1_title">Type what you hear</string>
+    <string name="onboarding1_next">Next</string>
+    <string name="onboarding2_title">Translate into</string>
+    <string name="onboarding2_finish">Start</string>
     <string name="onboarding2_save_error">Could not save. Please try again.</string>
     <string name="screen1_input_hint">Type a phrase</string>
     <string name="screen1_translate">Translate</string>
@@ -19,6 +19,7 @@
     <string name="settings_translation_language">Translation language</string>
     <string name="settings_translation_language_info">The language that phrases are translated into and words are explained in. It applies to new translations. Those you already have stay as they are.</string>
     <string name="settings_info">Info: %1$s</string>
+    <string name="settings_reset_onboarding">Reset onboarding</string>
     <string name="settings_save_error">Could not save. Please try again.</string>
     <string name="language_english">English</string>
     <string name="language_polish">Polish</string>

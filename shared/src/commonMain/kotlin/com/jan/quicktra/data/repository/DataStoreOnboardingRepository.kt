@@ -18,6 +18,9 @@ class DataStoreOnboardingRepository(
     override suspend fun setOnboardingFinished(): Result<Unit> =
         dataStore.write { it[ONBOARDING_FINISHED] = true }
 
+    override suspend fun resetOnboarding(): Result<Unit> =
+        dataStore.write { it.remove(ONBOARDING_FINISHED) }
+
     private companion object {
         val ONBOARDING_FINISHED = booleanPreferencesKey("onboarding_finished")
     }

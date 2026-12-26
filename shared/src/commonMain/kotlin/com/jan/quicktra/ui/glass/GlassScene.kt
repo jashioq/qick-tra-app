@@ -44,7 +44,12 @@ class GlassSceneState internal constructor(
     light: LightState,
     frost: Frost,
     internal val sheet: GlassSheetState,
+    isLit: Boolean = true,
 ) {
+    /** False while the scene is still dark or comes up out of it. What should be seen waits for it. */
+    var isLit by mutableStateOf(isLit)
+        internal set
+
     var light by mutableStateOf(light)
         internal set
     var frost by mutableStateOf(frost)
@@ -100,16 +105,20 @@ val LocalGlassScene = staticCompositionLocalOf<GlassSceneState> {
  * screens.
  *
  * It is also where a [GlassBottomSheet] opens, over everything else.
+ *
+ * @param lightsUp starts as the bare sheet, and brings up the light and everything else once the app is
+ * ready. For the start of the app.
  */
 @Composable
 fun GlassScene(
     light: LightState,
     modifier: Modifier = Modifier,
     frost: Frost = Frost(),
+    lightsUp: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val scene = remember { GlassSceneState(light, frost, GlassSheetState(coroutineScope)) }
+    val scene = remember { GlassSceneState(light, frost, GlassSheetState(coroutineScope), isLit = !lightsUp) }
     scene.light = light
     scene.frost = frost
 
@@ -122,6 +131,7 @@ fun GlassScene(
             }
             GlassSheetHost(scene.sheet)
             TiltedLight(scene)
+            LightingUp(scene)
         }
     }
 }

@@ -10,5 +10,5 @@ fun setUpKoin() {
 
 fun MainViewController() = ComposeUIViewController {
     KeyboardWarmUp()
-    App()
+    ProvideFrameOnScreen { App() }
 }

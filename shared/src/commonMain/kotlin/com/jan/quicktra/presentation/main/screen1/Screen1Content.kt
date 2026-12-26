@@ -28,15 +28,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -66,6 +62,7 @@ import com.jan.quicktra.ui.glass.glassPlate
 import com.jan.quicktra.ui.glass.meltingPlates
 import com.jan.quicktra.ui.glass.rememberGlassPress
 import com.jan.quicktra.ui.glass.rememberLightState
+import com.jan.quicktra.ui.glass.typed
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -307,25 +304,6 @@ private fun Modifier.growingFrom(height: Dp, growth: () -> Float) = layout { mea
     val placeable = measurable.measure(constraints)
     layout(placeable.width, lerp(height.roundToPx(), placeable.height, growth())) {
         placeable.place(0, 0)
-    }
-}
-
-/**
- * [text] up to where someone typing it would be at [progress], from 0 to 1, with the last character
- * just fading in. The rest is transparent but there, so lines break where they will in the end.
- */
-private fun typed(text: String, progress: Float): AnnotatedString {
-    if (progress >= 1f) return AnnotatedString(text)
-    // A character can be a pair of two chars, which must not be split.
-    val starts = text.indices.filterNot { text[it].isLowSurrogate() }
-    val typed = progress * starts.size
-    return buildAnnotatedString {
-        append(text)
-        starts.forEachIndexed { index, start ->
-            val alpha = (typed - index).coerceIn(0f, 1f)
-            val end = starts.getOrElse(index + 1) { text.length }
-            if (alpha < 1f) addStyle(SpanStyle(Color.White.copy(alpha = alpha)), start, end)
-        }
     }
 }
 

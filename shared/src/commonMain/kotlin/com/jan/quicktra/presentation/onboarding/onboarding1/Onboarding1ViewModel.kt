@@ -8,7 +8,7 @@ class Onboarding1ViewModel :
     override fun onAction(action: Onboarding1Action) {
         when (action) {
             // Plain navigation, handled by Onboarding1Screen.
-            Onboarding1Action.StartClicked -> Unit
+            Onboarding1Action.NextClicked -> Unit
         }
     }
 }

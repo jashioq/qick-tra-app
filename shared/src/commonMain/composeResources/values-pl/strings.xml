@@ -1,8 +1,8 @@
 <resources>
-    <string name="onboarding1_title">Wprowadzenie 1</string>
-    <string name="onboarding1_start">Rozpocznij</string>
-    <string name="onboarding2_title">Wprowadzenie 2</string>
-    <string name="onboarding2_finish">Zakończ</string>
+    <string name="onboarding1_title">Wpisz, co słyszysz</string>
+    <string name="onboarding1_next">Dalej</string>
+    <string name="onboarding2_title">Tłumacz na</string>
+    <string name="onboarding2_finish">Zaczynamy</string>
     <string name="onboarding2_save_error">Nie udało się zapisać. Spróbuj ponownie.</string>
     <string name="screen1_input_hint">Wpisz frazę</string>
     <string name="screen1_translate">Przetłumacz</string>
@@ -19,6 +19,7 @@
     <string name="settings_translation_language">Język tłumaczeń</string>
     <string name="settings_translation_language_info">Język, na który tłumaczone są frazy i w którym objaśniane są słowa. Dotyczy nowych tłumaczeń. Dotychczasowe pozostają bez zmian.</string>
     <string name="settings_info">Informacje: %1$s</string>
+    <string name="settings_reset_onboarding">Zresetuj wprowadzenie</string>
     <string name="settings_save_error">Nie udało się zapisać. Spróbuj ponownie.</string>
     <string name="language_english">Angielski</string>
     <string name="language_polish">Polski</string>

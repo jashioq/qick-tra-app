@@ -10,6 +10,8 @@ data class SettingsState(
     /** What the sheet shows. Stays as it is while the sheet closes. */
     val sheet: SettingsSheet? = null,
     val error: SettingsError? = null,
+    /** Only in debug builds. */
+    val canResetOnboarding: Boolean = false,
 ) {
     fun language(setting: LanguageSetting): Language? = when (setting) {
         LanguageSetting.App -> appLanguage

@@ -31,12 +31,12 @@ There is no use-case layer by default: ViewModels call repositories directly (se
 ## Glass UI
 
 `GlassScene` holds one light. Everything inside shows it or reacts to it. `App()` puts it around
-`MainNavigation`, so the light carries on from screen to screen.
+`RootNavigation`, so the light carries on from screen to screen, from the onboarding on.
 
 | What | Does |
 |---|---|
-| `GlassScene(light, frost)` | Shares the light and the frost. Draws nothing itself |
-| `FrostedBackground()` | The frosted sheet with the light behind it. `MainNavigation` puts one behind all screens |
+| `GlassScene(light, frost, lightsUp)` | Shares the light and the frost. Draws nothing itself. `lightsUp` brings it up out of the dark, see [Starting the app](#starting-the-app) |
+| `FrostedBackground()` | The frosted sheet with the light behind it. `RootNavigation` puts one behind all screens |
 | `Modifier.glassPlate(cornerRadius, style)` | Makes any component a raised plate of glass |
 | `GlassButton(onClick, enabled, cornerRadius, style)` | A plate that can be clicked, with its content in the center |
 | `GlassBottomSheet(isOpen, onDismiss)` | A sheet of frosted glass that comes up over all screens, see [below](#the-bottom-sheet) |
@@ -88,8 +88,8 @@ Screens get the light from the scene, and the effects in `App()` act on three of
 * `target` takes the light somewhere and keeps it there until it is null again. It is a
   fraction of the scene, such as `Offset(0.2f, 0.8f)`. Screens set it with `LightTargetEffect`, which
   sorts out who has the light while one screen follows another. Screen1 sends it to the top center
-  while the keyboard is open, and the details send it to the center of the screen, and so does an open bottom sheet.
-* `nudge` moves it away from its target. On the details and with a bottom sheet open, `TiltingLightEffect` sets it: a tilt pushes the
+  while the keyboard is open, and the details send it to the center of the screen, and so do the onboarding and an open bottom sheet.
+* `nudge` moves it away from its target. On the details, during the onboarding and with a bottom sheet open, `TiltingLightEffect` sets it: a tilt pushes the
   light within a circle as wide as the screen, and all the while it drifts back. `LightTilt` has the
   sensitivity and the drift. The simulator has no motion sensor, so try it on a phone.
 
@@ -158,6 +158,39 @@ top. Two things keep plates from jumping or overlapping:
 
 The ViewModel stays busy until the screen reports `NewTranslationShown`. `Screen1AnimationTest`
 measures the plates in the rendered frames.
+
+### Onboarding
+
+1. `Onboarding1` shows what the app is for: rows of phrases move from right to left without an end. They
+   come in as they sound, and turn into how they are written as they cross the screen. `HeardPhrase.kt`
+   has the phrases, and `PhraseShowcase` the speeds and sizes at its top. There are as many rows as fit.
+   `litByScene` makes them brighter where the light is.
+2. `Onboarding2` asks for the translation language. The language of the phone is chosen already. It is
+   only stored by the button, right before the flag that ends the onboarding.
+
+`OnboardingLayout` is what both look like. Unlike everywhere else, the text is normal text: only what can
+be clicked is made of glass. Each step slides up, and so do the main screens in the end.
+
+`OnboardingLightEffect` keeps the light at the top for a second, and then in the center, where it follows
+a tilt.
+
+In debug builds, the settings have a button that resets the onboarding, so that it is shown again.
+`isDebugBuild` tells which build it is.
+
+### Starting the app
+
+The launch screen, the empty `Surface` while the settings are read, and the dark `GlassScene` all have
+the color of `Frost`, so nothing can be seen of the change from one to the other. The launch screen has it
+from `LaunchBackground` in the asset catalog: change both together.
+
+`LightingUp` then fades the scene in, once the app is ready:
+
+* After an install, iOS compiles the shaders for a second or so. Compose draws in another thread, so
+  meanwhile the app gets its frames in time, but none of them are shown. An animation would be over before
+  anyone sees it. `LocalFrameOnScreen` tells which frames are really shown.
+* What covers the scene is not quite opaque. Otherwise nothing under it would be drawn, and the shaders
+  would only be compiled during the fade.
+* An animation that should be seen from its start waits for `GlassSceneState.isLit`.
 
 ### Searching words
 
@@ -255,13 +288,13 @@ presentation/<feature>/<screen>/
 
 * **App language**: of all UI text. Until one is chosen, it is the phone's if the app has it, and
   English otherwise. `AppLanguage` in `App()` switches it while the app runs, so screens stay as they are.
-* **Translation language**: what new translations are made in. English until one is chosen.
+* **Translation language**: what new translations are made in. Chosen in the onboarding.
 
 To add one:
 
 1. Add it to `Language` with its ISO 639-1 code, which the service has to know.
 2. Add `composeResources/values-<code>/strings.xml` with all strings. Missing ones show in English.
-3. Add its name to all `strings.xml`, and in itself to `values` only, and both to `SettingsContent`.
+3. Add its name to all `strings.xml`, and in itself to `values` only, and both to `SettingsContent` and `LanguagePlate.kt`.
 
 ## ViewModels
 
@@ -298,7 +331,7 @@ Screen1Content(
 * **It does not stop a fast double tap.** `NavDisplay` pauses the outgoing screen only once the
   transition starts, a few frames after the push, and a second tap before that pushes twice.
 * A later second tap goes to the incoming screen. An unguarded button in the same spot reacts to it
-  (`Finish` sits where `Start` was).
+  (`Start` sits where `Next` was).
 * The ViewModel's `when` keeps an empty branch for the action (`-> Unit`).
 
 ### The ViewModel decides: navigation is state
@@ -332,7 +365,8 @@ effect flows.
 
 ### Data already implies it: no event
 
-Finishing onboarding only flips the stored flag, and `App()` swaps the root.
+Finishing onboarding only flips the stored flag, and `RootNavigation` slides the main screens in.
+Resetting it does the opposite.
 
 ## Routes and back stacks
 
@@ -344,8 +378,8 @@ Finishing onboarding only flips the stored flag, and `App()` swaps the root.
 * Entry decorators give each entry its own saved state and ViewModel, plus the result bus.
 * Route arguments reach the ViewModel as Koin parameters: `koinViewModel { parametersOf(text) }`.
 * `Route.Home` is Screen1, the words and the settings. Swiping between them is a pager, not navigation.
-* Screens of `MainNavigation` slide by the full width, over one `FrostedBackground` that stays in place.
-  They don't draw a background of their own.
+* All screens slide over one `FrostedBackground` in `RootNavigation` that stays in place: those of
+  `MainNavigation` to the side, those of the onboarding up. They don't draw a background of their own.
 * Back is handled by `NavDisplay` (system / predictive back, iOS edge swipe). Don't intercept it.
 
 ## Returning results

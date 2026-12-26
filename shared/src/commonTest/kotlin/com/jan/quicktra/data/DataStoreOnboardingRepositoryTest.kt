@@ -26,6 +26,18 @@ class DataStoreOnboardingRepositoryTest {
     }
 
     @Test
+    fun aResetTakesTheFlagBack() = runTest {
+        repository.setOnboardingFinished()
+
+        repository.isOnboardingFinished.test {
+            assertEquals(true, awaitItem())
+
+            repository.resetOnboarding()
+            assertEquals(false, awaitItem())
+        }
+    }
+
+    @Test
     fun unrelatedWritesDoNotEmitAgain() = runTest {
         repository.isOnboardingFinished.test {
             assertEquals(false, awaitItem())

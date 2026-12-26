@@ -22,10 +22,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jan.quicktra.domain.model.Language
+import com.jan.quicktra.presentation.main.BAR_FONT_SIZE
 import com.jan.quicktra.presentation.main.BAR_HEIGHT
+import com.jan.quicktra.presentation.main.BAR_TEXT_PADDING
 import com.jan.quicktra.presentation.main.DetailsPlate
+import com.jan.quicktra.presentation.main.LanguagePlate
 import com.jan.quicktra.presentation.main.PLATE_GAP
 import com.jan.quicktra.presentation.main.listPadding
+import com.jan.quicktra.presentation.main.nameInAppLanguage
 import com.jan.quicktra.ui.glass.EtchStyle
 import com.jan.quicktra.ui.glass.EtchedIcon
 import com.jan.quicktra.ui.glass.EtchedText
@@ -39,13 +43,12 @@ import com.jan.quicktra.ui.glass.rememberLightState
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import quicktra.shared.generated.resources.Res
-import quicktra.shared.generated.resources.language_english
 import quicktra.shared.generated.resources.language_english_own
-import quicktra.shared.generated.resources.language_polish
 import quicktra.shared.generated.resources.language_polish_own
 import quicktra.shared.generated.resources.settings_app_language
 import quicktra.shared.generated.resources.settings_app_language_info
 import quicktra.shared.generated.resources.settings_info
+import quicktra.shared.generated.resources.settings_reset_onboarding
 import quicktra.shared.generated.resources.settings_save_error
 import quicktra.shared.generated.resources.settings_translation_language
 import quicktra.shared.generated.resources.settings_translation_language_info
@@ -54,10 +57,6 @@ import quicktra.shared.generated.resources.settings_translation_language_info
 private val SETTING_GAP = 44.dp
 
 private val ICON_SIZE = 30.dp
-private val FONT_SIZE = 20.sp
-
-// Like that of the text in the search bar.
-private val PLATE_PADDING = 22.dp
 
 private val GLOWING = EtchStyle(glows = true)
 
@@ -76,6 +75,15 @@ fun SettingsContent(
     ) {
         LanguageSetting.entries.forEach { setting ->
             Setting(setting, state.language(setting), onAction)
+        }
+        if (state.canResetOnboarding) {
+            GlassButton(
+                onClick = { onAction(SettingsAction.ResetOnboardingClicked) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = BAR_HEIGHT),
+                cornerRadius = BAR_HEIGHT / 2,
+            ) {
+                EtchedText(stringResource(Res.string.settings_reset_onboarding), BAR_FONT_SIZE, style = GLOWING)
+            }
         }
     }
 
@@ -113,10 +121,10 @@ private fun Setting(
                     .weight(1f)
                     .heightIn(min = BAR_HEIGHT)
                     .glassPlate(cornerRadius = BAR_HEIGHT / 2)
-                    .padding(horizontal = PLATE_PADDING),
+                    .padding(horizontal = BAR_TEXT_PADDING),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                EtchedText(title, FONT_SIZE, style = GLOWING)
+                EtchedText(title, BAR_FONT_SIZE, style = GLOWING)
             }
             GlassButton(
                 onClick = { onAction(SettingsAction.InfoClicked(setting)) },
@@ -162,29 +170,6 @@ private fun ColumnScope.Languages(
     }
 }
 
-@Composable
-private fun LanguagePlate(
-    name: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    isChecked: Boolean = false,
-    style: EtchStyle = GLOWING,
-) {
-    GlassButton(
-        onClick = { onClick() },
-        modifier = modifier.fillMaxWidth().heightIn(min = BAR_HEIGHT),
-        cornerRadius = BAR_HEIGHT / 2,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = PLATE_PADDING),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            EtchedText(name, FONT_SIZE, Modifier.weight(1f), style = style)
-            if (isChecked) EtchedIcon(GlassIcons.Check, ICON_SIZE, style = style)
-        }
-    }
-}
-
 private val LanguageSetting.title: StringResource
     get() = when (this) {
         LanguageSetting.App -> Res.string.settings_app_language
@@ -204,10 +189,7 @@ private fun LanguageSetting.nameOf(language: Language): StringResource = when (t
         Language.Polish -> Res.string.language_polish_own
     }
 
-    LanguageSetting.Translation -> when (language) {
-        Language.English -> Res.string.language_english
-        Language.Polish -> Res.string.language_polish
-    }
+    LanguageSetting.Translation -> language.nameInAppLanguage
 }
 
 @Preview
@@ -217,7 +199,7 @@ private fun SettingsContentPreview() {
         GlassScene(rememberLightState()) {
             FrostedBackground()
             SettingsContent(
-                state = SettingsState(Language.English, Language.Polish),
+                state = SettingsState(Language.English, Language.Polish, canResetOnboarding = true),
                 onAction = {},
             )
         }
