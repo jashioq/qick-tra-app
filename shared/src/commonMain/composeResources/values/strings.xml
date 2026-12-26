@@ -28,5 +28,9 @@
     <!-- Each in itself, so not translated. -->
     <string name="language_english_own">English</string>
     <string name="language_polish_own">Polski</string>
+    <string name="update_title">A new version is available</string>
+    <string name="update_text">Grab the update from the App Store.</string>
+    <string name="update_button">Update</string>
+    <string name="update_later">Later</string>
     <string name="screen2_received">Received: %1$s</string>
 </resources>

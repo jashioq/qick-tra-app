@@ -19,8 +19,10 @@ All paths are under `shared/src/commonMain/kotlin/com/jan/quicktra/`.
 | `ui/language` | Puts the UI into the app language |
 | `navigation` | Routes, nav config, `NavDisplay`s |
 | `domain/model` | App models |
+| `domain/analytics` | The events and what sends them, see [Analytics](#analytics) |
 | `domain/repository` | Repository interfaces |
 | `data/repository` | Repository implementations |
+| `data/analytics`, `data/config` | The connection to PostHog, for events and for the config |
 | `data/network` | HTTP client, remote data source and its request and response types |
 | `data/database` | Room database, DAO and entities |
 | `data/datastore` | DataStore |
@@ -174,7 +176,7 @@ A single screen that shows what the app is for, and asks for the translation lan
 - The language of the phone is chosen already. The choice is only stored by the button, right before the
   flag that ends the onboarding.
 
-Unlike everywhere else, the text is normal text: only what can be clicked is made of glass. In the end, the
+Unlike everywhere else but on the update screen, the text is normal text: only what can be clicked is made of glass. In the end, the
 main screens slide up.
 
 `OnboardingLightEffect` keeps the light at the top for a second, and then in the center, where it follows
@@ -307,9 +309,83 @@ To add one:
 ## ViewModels
 
 * `onAction` is synchronous. Launch in `viewModelScope` only for async work.
-* No action or effect channels, no injected `CoroutineScope` or logger.
+* No action or effect channels, no injected `CoroutineScope` or logger. `Analytics` is the exception, for
+  [what the user did](#analytics).
 * A ViewModel without user actions (`RootViewModel`) does not extend `BaseViewModel`. It exposes a
   `StateFlow` built with `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)`.
+
+## Analytics
+
+`Analytics.track(event)` is the only way to send an event. `AnalyticsEvent` has all of them, with the names and
+properties that [PostHog](https://eu.posthog.com) stores. What the user typed is in there too, so the consent,
+the privacy policy and the App Store label have to say so.
+
+| Who | Reports |
+|---|---|
+| Repositories | What happened: a translation was requested, made or deleted, or that failed |
+| ViewModels | What the user did: finished the onboarding, changed a setting, clicked a phrase or a word |
+| `TrackScreen` in the navigation | Which screen is shown. `ScreenTracker` measures for how long |
+| `trackEvent` | Whatever only exists in Swift |
+
+* Composables don't send events. A click that a screen handles itself goes to the ViewModel as well.
+* `DefaultAnalytics` adds the time since the start of the app and both languages to every event. PostHog adds
+  the version and the phone.
+* Going to the background sends `screen_left`, and coming back `screen_viewed` with `is_return`. So no time is
+  lost if the app never comes back.
+* `translation_id` is only unique on one phone. Together with PostHog's id of the installation, it always is.
+  `request_id` connects a request with its result or error.
+* Debug builds print their events instead of sending them. `SENDS_EVENTS_OF_DEBUG_BUILDS` in `AppIds.kt`
+  changes that.
+
+To add an event, add a class to `AnalyticsEvent` and track it.
+
+## Remote config
+
+`ConfigRepository.config` has what can be changed without a release. It is loaded whenever the app comes to the
+foreground, and every five minutes while it is there. It is stored, so the last one counts at the next start and
+offline. If it has an error, the last one stays too.
+
+In PostHog, it is the JSON payload of the flag `app_config`, which has to be on for everyone:
+
+```json
+{
+  "update": {
+    "versions": ["1.0", "1.1"],
+    "showFrom": "2027-01-10T18:00:00+01:00",
+    "forceFrom": "2027-01-17T18:00:00+01:00"
+  }
+}
+```
+
+To add something, add a property with a default to `AppConfig`, and inject `ConfigRepository` where it is needed.
+Everybody can read it, so no secrets.
+
+### Updates
+
+The `versions` in `update` show `UpdateScreen`. These three values are needed. `header` and `details` are optional
+and replace the text of the screen, by language:
+
+```json
+"header": { "en": "Big news", "pl": "Wielkie zmiany" },
+"details": { "en": "Get the new version from the App Store." }
+```
+
+Where a language is missing, the screen says what is in `strings.xml`.
+
+* From `showFrom` on, it is there whenever the app starts, and can be put off until the next start. It never
+  comes up while the app is in use.
+* From `forceFrom` on, there is only the button to the App Store. That comes at that very moment, even while the
+  app is in use. If both times are the same, it is forced from the beginning.
+
+It is a `RootState` like the onboarding and not a route, so there is no way around it.
+
+* A version is what the App Store shows, `MARKETING_VERSION` in `Config.xcconfig`. Each one has to be listed.
+* The app looks at the clock of the phone. To be there everywhere on time, publish the config well before: a
+  phone has to have loaded it.
+* Only list versions once the new one can be downloaded everywhere.
+* To let everybody in again, remove `update` or turn the flag off.
+
+`APP_STORE_ID` in `AppIds.kt` has to be set, or the button leads nowhere.
 
 ## Navigation events
 
@@ -492,7 +568,7 @@ use case never just forwards a call.
 
 ### What is persisted
 
-The onboarding flag, the app language and the translation language (DataStore), and the translations (Room). Everything else lives in ViewModel state.
+The onboarding flag, the app language, the translation language and the last config (DataStore), and the translations (Room). Everything else lives in ViewModel state.
 
 ## Adding a screen
 
@@ -507,3 +583,5 @@ The onboarding flag, the app language and the translation language (DataStore), 
 * All tests (Android host and iOS simulator): `./gradlew :shared:allTests`
 * iOS framework: `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`
 * iOS app: open [iosApp](./iosApp) in Xcode and run it.
+* `iosApp/KotlinMultiplatformLinkedPackage` brings PostHog's Swift package into the app. After an update of
+  PostHog, Gradle changes it. If the build then stops with `Synthetic project state updated`, build again.

@@ -1,7 +1,9 @@
 package com.jan.quicktra.presentation.main
 
+import com.jan.quicktra.domain.analytics.AnalyticsEvent
 import com.jan.quicktra.domain.model.TranslatedWord
 import com.jan.quicktra.domain.model.Translation
+import com.jan.quicktra.fake.FakeAnalytics
 import com.jan.quicktra.fake.FakeTranslationRepository
 import com.jan.quicktra.presentation.MainDispatcherTest
 import com.jan.quicktra.presentation.main.worddetails.WordDetailsViewModel
@@ -18,6 +20,8 @@ import kotlinx.coroutines.test.runTest
 class WordsViewModelTest : MainDispatcherTest() {
 
     private val repository = FakeTranslationRepository()
+
+    private val analytics = FakeAnalytics()
 
     private fun save(vararg words: Pair<String, String>) {
         val translation = Translation(
@@ -39,7 +43,7 @@ class WordsViewModelTest : MainDispatcherTest() {
     fun showsEveryWordOnceNewestFirst() = runTest {
         save("駅" to "station", "は" to "is")
         save("水" to "water", "は" to "topic marker")
-        val viewModel = WordsViewModel(repository)
+        val viewModel = WordsViewModel(repository, analytics)
         runCurrent()
 
         assertEquals(listOf("水", "は", "駅"), viewModel.shown())
@@ -48,7 +52,7 @@ class WordsViewModelTest : MainDispatcherTest() {
     @Test
     fun filtersByTheQueryAlsoWhenWordsAreAdded() = runTest {
         save("駅" to "station", "水" to "water")
-        val viewModel = WordsViewModel(repository)
+        val viewModel = WordsViewModel(repository, analytics)
         runCurrent()
 
         viewModel.onAction(WordsAction.QueryChanged("statoin"))
@@ -65,11 +69,27 @@ class WordsViewModelTest : MainDispatcherTest() {
     @Test
     fun showsNothingIfNothingMatches() = runTest {
         save("駅" to "station")
-        val viewModel = WordsViewModel(repository)
+        val viewModel = WordsViewModel(repository, analytics)
         runCurrent()
 
         viewModel.onAction(WordsAction.QueryChanged("xylophone"))
         assertEquals(emptyList(), viewModel.shown())
+    }
+
+    @Test
+    fun aClickIsReportedWithTheNewestPhraseThatHasTheWord() = runTest {
+        save("は" to "is")
+        save("水" to "water", "は" to "topic marker")
+        save("駅" to "station")
+        val viewModel = WordsViewModel(repository, analytics)
+        runCurrent()
+
+        viewModel.onAction(WordsAction.WordClicked("は"))
+        runCurrent()
+
+        val event = analytics.events.single() as AnalyticsEvent.WordClicked
+        assertEquals("topic marker", event.word.meaning)
+        assertEquals(2L, event.properties["translation_id"])
     }
 
     @Test

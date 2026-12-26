@@ -6,6 +6,7 @@ import com.jan.quicktra.data.database.DATABASE_FILE_NAME
 import com.jan.quicktra.data.database.createDatabase
 import com.jan.quicktra.data.datastore.DATA_STORE_FILE_NAME
 import com.jan.quicktra.data.datastore.createDataStore
+import com.posthog.kmp.PostHogContext
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.darwin.Darwin
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -22,6 +23,7 @@ actual val platformModule: Module = module {
             Room.databaseBuilder<AppDatabase>(name = "${documentDirectoryPath()}/$DATABASE_FILE_NAME"),
         )
     }
+    single { PostHogContext() }
     single<HttpClientEngine> { Darwin.create() }
 }
 

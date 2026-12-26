@@ -1,5 +1,6 @@
 package com.jan.quicktra.di
 
+import com.jan.quicktra.appVersion
 import com.jan.quicktra.isDebugBuild
 import com.jan.quicktra.presentation.main.details.DetailsViewModel
 import com.jan.quicktra.presentation.main.screen1.Screen1ViewModel
@@ -14,12 +15,12 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 val presentationModule = module {
-    viewModelOf(::RootViewModel)
+    viewModel { RootViewModel(get(), get(), get(), get(), appVersion = appVersion) }
     viewModelOf(::OnboardingViewModel)
     viewModelOf(::Screen1ViewModel)
     viewModel { params -> DetailsViewModel(translationId = params.get(), repository = get()) }
     viewModelOf(::WordsViewModel)
-    viewModel { SettingsViewModel(get(), get(), isDebugBuild = isDebugBuild) }
+    viewModel { SettingsViewModel(get(), get(), get(), isDebugBuild = isDebugBuild) }
     viewModel { params -> WordDetailsViewModel(word = params.get(), repository = get()) }
     viewModel { params -> Screen2ViewModel(text = params.get()) }
 }

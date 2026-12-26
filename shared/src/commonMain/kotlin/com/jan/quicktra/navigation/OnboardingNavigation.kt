@@ -7,6 +7,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.jan.quicktra.domain.analytics.Screen
 import com.jan.quicktra.presentation.onboarding.OnboardingLightEffect
 import com.jan.quicktra.presentation.onboarding.OnboardingScreen
 
@@ -18,6 +19,7 @@ import com.jan.quicktra.presentation.onboarding.OnboardingScreen
 fun OnboardingNavigation(modifier: Modifier = Modifier) {
     val backStack = rememberNavBackStack(navConfig, Route.Onboarding)
 
+    TrackScreen(Screen.Onboarding)
     OnboardingLightEffect()
 
     NavDisplay(

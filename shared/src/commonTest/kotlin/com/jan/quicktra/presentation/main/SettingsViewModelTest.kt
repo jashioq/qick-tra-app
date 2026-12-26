@@ -1,6 +1,8 @@
 package com.jan.quicktra.presentation.main
 
+import com.jan.quicktra.domain.analytics.AnalyticsEvent
 import com.jan.quicktra.domain.model.Language
+import com.jan.quicktra.fake.FakeAnalytics
 import com.jan.quicktra.fake.FakeOnboardingRepository
 import com.jan.quicktra.fake.FakeSettingsRepository
 import com.jan.quicktra.presentation.MainDispatcherTest
@@ -25,7 +27,8 @@ class SettingsViewModelTest : MainDispatcherTest() {
 
     private val repository = FakeSettingsRepository()
     private val onboarding = FakeOnboardingRepository(isFinished = true)
-    private val viewModel by lazy { SettingsViewModel(repository, onboarding, isDebugBuild = true) }
+    private val analytics = FakeAnalytics()
+    private val viewModel by lazy { SettingsViewModel(repository, onboarding, analytics, isDebugBuild = true) }
     private val state get() = viewModel.state.value
 
     private fun TestScope.act(action: SettingsAction) {
@@ -94,6 +97,21 @@ class SettingsViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun onlyAnActualChangeIsReported() = runTest {
+        viewModel
+        runCurrent()
+
+        act(SettingsAction.LanguageClicked(LanguageSetting.App, Language.English))
+        assertEquals(emptyList(), analytics.events)
+
+        act(SettingsAction.LanguageClicked(LanguageSetting.App, Language.Polish))
+        assertEquals(
+            listOf<AnalyticsEvent>(AnalyticsEvent.SettingChanged("app_language", oldValue = "en", newValue = "pl")),
+            analytics.events,
+        )
+    }
+
+    @Test
     fun aDebugBuildCanResetTheOnboarding() = runTest {
         assertTrue(state.canResetOnboarding)
         act(SettingsAction.ResetOnboardingClicked)
@@ -102,7 +120,7 @@ class SettingsViewModelTest : MainDispatcherTest() {
 
     @Test
     fun noOtherBuildCan() = runTest {
-        val viewModel = SettingsViewModel(repository, onboarding, isDebugBuild = false)
+        val viewModel = SettingsViewModel(repository, onboarding, analytics, isDebugBuild = false)
         assertFalse(viewModel.state.value.canResetOnboarding)
 
         viewModel.onAction(SettingsAction.ResetOnboardingClicked)

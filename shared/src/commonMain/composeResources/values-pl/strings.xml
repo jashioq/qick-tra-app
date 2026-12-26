@@ -25,5 +25,9 @@
     <string name="settings_save_error">Nie udało się zapisać. Spróbuj ponownie.</string>
     <string name="language_english">Angielski</string>
     <string name="language_polish">Polski</string>
+    <string name="update_title">Nowa wersja jest już dostępna</string>
+    <string name="update_text">Pobierz aktualizację z App Store.</string>
+    <string name="update_button">Zaktualizuj</string>
+    <string name="update_later">Później</string>
     <string name="screen2_received">Otrzymano: %1$s</string>
 </resources>

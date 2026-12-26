@@ -19,7 +19,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
@@ -31,20 +30,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import com.jan.quicktra.ui.glass.LocalGlassScene
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-
-// Not in sp: it is as large as fits already.
-private val FONT_SIZE = 50.dp
-private val LOW_FONT_SIZE = 36.dp
-private const val LINE_HEIGHT = 1.02f
 
 /** When the first replacement starts. The scene still comes up out of the dark then. */
 private const val START_MILLIS = 500L
@@ -140,15 +131,7 @@ private class MeasuredHeadline(
     measurer: TextMeasurer,
     density: Density,
 ) {
-    private val style = with(density) {
-        TextStyle(
-            color = Color.White,
-            fontSize = fontSize.toSp(),
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-0.02f).em,
-            lineHeight = (fontSize * LINE_HEIGHT).toSp(),
-        )
-    }
+    private val style = with(density) { headlineStyle(fontSize.toSp()) }
     private val rise = fontSize * RISE
     private val original = originalLines.map { MeasuredLine(it, style, measurer) }
     private val text = lines.map { MeasuredLine(it, style, measurer) }
@@ -198,7 +181,7 @@ private class MeasuredHeadline(
             measurer: TextMeasurer,
             density: Density,
         ): MeasuredHeadline {
-            val largestSize = with(density) { (if (isLow) LOW_FONT_SIZE else FONT_SIZE).toPx() }
+            val largestSize = with(density) { headlineSize(isLow).toPx() }
             val largest = MeasuredHeadline(originalLines, lines, largestSize, measurer, density)
             val share = maxWidth / largest.width
             if (share >= 1f) return largest

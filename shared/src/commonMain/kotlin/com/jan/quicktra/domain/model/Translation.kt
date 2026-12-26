@@ -30,6 +30,10 @@ data class TranslatedWord(
 fun List<Translation>.uniqueWords(): List<TranslatedWord> =
     flatMap { it.words }.filter { it.word.isNotBlank() }.distinctBy { it.word.asKey() }
 
+/** The translation that this [word] of [uniqueWords] is from, or null if there is none. */
+fun List<Translation>.sourceOf(word: String): Translation? =
+    find { translation -> translation.words.any { it.isSameWordAs(word) } }
+
 /** Whether both are the same word, whatever their case. */
 fun TranslatedWord.isSameWordAs(other: String): Boolean = word.asKey() == other.asKey()
 

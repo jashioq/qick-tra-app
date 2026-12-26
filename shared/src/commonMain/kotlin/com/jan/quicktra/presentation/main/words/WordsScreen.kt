@@ -26,6 +26,7 @@ fun WordsScreen(
                 // What dropUnlessResumed does, for a click with an argument.
                 is WordsAction.WordClicked ->
                     if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        viewModel.onAction(action)
                         onOpenWord(action.word)
                     }
 

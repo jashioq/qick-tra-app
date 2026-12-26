@@ -1,6 +1,13 @@
 package com.jan.quicktra.presentation.onboarding
 
+import com.jan.quicktra.domain.analytics.AnalyticsEvent
+import com.jan.quicktra.domain.analytics.ErrorType
+import com.jan.quicktra.domain.analytics.FailedAction
+import com.jan.quicktra.domain.analytics.LaunchClock
+import com.jan.quicktra.domain.analytics.Screen
+import com.jan.quicktra.domain.analytics.ScreenTracker
 import com.jan.quicktra.domain.model.Language
+import com.jan.quicktra.fake.FakeAnalytics
 import com.jan.quicktra.fake.FakeOnboardingRepository
 import com.jan.quicktra.fake.FakeSettingsRepository
 import com.jan.quicktra.presentation.MainDispatcherTest
@@ -8,6 +15,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -19,9 +28,14 @@ class OnboardingViewModelTest : MainDispatcherTest() {
 
     private val onboarding = FakeOnboardingRepository()
     private val settings = FakeSettingsRepository()
+    private val analytics = FakeAnalytics()
+    private val time = TestTimeSource()
+
+    // Has analytics of its own, so that the events of the screen don't get in the way.
+    private val tracker = ScreenTracker(FakeAnalytics(), time)
 
     private fun TestScope.viewModel() =
-        OnboardingViewModel(onboarding, settings).also { advanceUntilIdle() }
+        OnboardingViewModel(onboarding, settings, analytics, tracker, LaunchClock(time)).also { advanceUntilIdle() }
 
     @Test
     fun startsWithTheLanguageOfThePhone() = runTest {
@@ -55,8 +69,46 @@ class OnboardingViewModelTest : MainDispatcherTest() {
         advanceUntilIdle()
 
         assertEquals(OnboardingError.SaveFailed, viewModel.state.value.error)
+        val error = analytics.events.single() as AnalyticsEvent.Error
+        assertEquals(FailedAction.FinishOnboarding to ErrorType.Storage, error.action to error.type)
         assertFalse(viewModel.state.value.isSaving)
         assertFalse(onboarding.isOnboardingFinished.first())
+    }
+
+    @Test
+    fun reportsTheChoiceTheTimeAndEveryClick() = runTest {
+        time += 1.seconds
+        tracker.onForeground()
+        tracker.onScreenShown(Screen.Onboarding)
+        val viewModel = viewModel()
+
+        time += 2.seconds
+        viewModel.onAction(OnboardingAction.LanguageClicked(Language.Polish))
+        time += 1.seconds
+        viewModel.onAction(OnboardingAction.LanguageClicked(Language.English))
+        viewModel.onAction(OnboardingAction.LanguageClicked(Language.Polish))
+        time += 1.seconds
+        viewModel.onAction(OnboardingAction.FinishClicked)
+        // Comes too late to count.
+        time += 9.seconds
+        advanceUntilIdle()
+
+        val event = analytics.events.single() as AnalyticsEvent.OnboardingFinished
+        assertEquals("onboarding_finished", event.name)
+        assertEquals(
+            mapOf(
+                "translation_language" to "pl",
+                "preselected_language" to "en",
+                "time_spent_ms" to 4_000L,
+                // The clock of the launch starts with the ViewModel here, a second after the time does.
+                "language_clicks" to listOf(
+                    mapOf("language" to "pl", "since_launch_ms" to 2_000L),
+                    mapOf("language" to "en", "since_launch_ms" to 3_000L),
+                    mapOf("language" to "pl", "since_launch_ms" to 3_000L),
+                ),
+            ),
+            event.properties,
+        )
     }
 
     @Test

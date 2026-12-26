@@ -7,8 +7,11 @@ import com.jan.quicktra.data.database.createDatabase
 import com.jan.quicktra.data.network.TranslationRemoteDataSource
 import com.jan.quicktra.data.network.createHttpClient
 import com.jan.quicktra.data.repository.DefaultTranslationRepository
+import com.jan.quicktra.domain.analytics.AnalyticsEvent
+import com.jan.quicktra.domain.analytics.ErrorType
 import com.jan.quicktra.domain.model.Language
 import com.jan.quicktra.domain.model.TranslatedWord
+import com.jan.quicktra.fake.FakeAnalytics
 import com.jan.quicktra.fake.FakeSettingsRepository
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -50,10 +53,12 @@ class DefaultTranslationRepositoryTest {
     private val noDelay = Duration.ZERO..Duration.ZERO
     private val database = createDatabase(Room.inMemoryDatabaseBuilder<AppDatabase>())
     private val settings = FakeSettingsRepository()
+    private val analytics = FakeAnalytics()
     private val repository = DefaultTranslationRepository(
         remoteDataSource = TranslationRemoteDataSource(createHttpClient(engine)),
         translationDao = database.translationDao(),
         settingsRepository = settings,
+        analytics = analytics,
     )
 
     @AfterTest
@@ -192,6 +197,57 @@ class DefaultTranslationRepositoryTest {
 
         assertIs<ClientRequestException>(result.exceptionOrNull())
         assertEquals(emptyList(), repository.translations.first())
+    }
+
+    @Test
+    fun reportsTheRequestAndTheResultOfATranslation() = runTest {
+        val translation = repository.translate("shibuya des", noDelay).getOrThrow()
+
+        val (request, result) = analytics.events
+        assertIs<AnalyticsEvent.TranslationRequested>(request)
+        assertIs<AnalyticsEvent.TranslationResult>(result)
+        assertEquals("shibuya des", request.requestedPhrase)
+        assertEquals("en", request.targetLanguage)
+        assertEquals(request.requestId, result.requestId)
+        assertEquals(translation, result.translation)
+        assertTrue(result.apiTime <= result.totalTime)
+
+        val properties = result.properties
+        assertEquals(translation.id, properties["translation_id"])
+        assertEquals("shibuya des", properties["requested_phrase"])
+        assertEquals("渋谷です", properties["phrase"])
+        assertEquals(
+            mapOf("word" to "渋谷", "reading" to "Shibuya", "meaning" to "Shibuya", "explanation" to "A station."),
+            (properties["words"] as List<*>).first(),
+        )
+    }
+
+    @Test
+    fun reportsWhyATranslationFailed() = runTest {
+        status = HttpStatusCode.InternalServerError
+        repository.translate("one", noDelay)
+        status = HttpStatusCode.OK
+        responseBody = """{"unexpected":true}"""
+        repository.translate("two", noDelay)
+
+        val errors = analytics.events.filterIsInstance<AnalyticsEvent.Error>()
+        assertEquals(listOf(ErrorType.Service, ErrorType.BadResponse), errors.map { it.type })
+        assertEquals(500, errors[0].properties["service_status"])
+        assertEquals("one", errors[0].properties["requested_phrase"])
+        val requests = analytics.events.filterIsInstance<AnalyticsEvent.TranslationRequested>()
+        assertEquals(requests.map { it.requestId }, errors.map { it.properties["request_id"] })
+    }
+
+    @Test
+    fun reportsWhatWasDeleted() = runTest {
+        val translation = repository.translate("one", noDelay).getOrThrow()
+        analytics.events.clear()
+
+        repository.delete(translation.id).getOrThrow()
+        // There is nothing to report the second time.
+        repository.delete(translation.id).getOrThrow()
+
+        assertEquals(listOf<AnalyticsEvent>(AnalyticsEvent.TranslationDeleted(translation)), analytics.events)
     }
 
     private companion object {

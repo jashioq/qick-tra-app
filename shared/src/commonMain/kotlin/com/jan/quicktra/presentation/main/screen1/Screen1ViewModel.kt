@@ -1,6 +1,8 @@
 package com.jan.quicktra.presentation.main.screen1
 
 import androidx.lifecycle.viewModelScope
+import com.jan.quicktra.domain.analytics.Analytics
+import com.jan.quicktra.domain.analytics.AnalyticsEvent
 import com.jan.quicktra.domain.model.Translation
 import com.jan.quicktra.domain.repository.TranslationRepository
 import com.jan.quicktra.presentation.base.BaseViewModel
@@ -13,6 +15,7 @@ private val LOADING_TIME = 2.seconds..5.seconds
 
 class Screen1ViewModel(
     private val repository: TranslationRepository,
+    private val analytics: Analytics,
 ) : BaseViewModel<Screen1State, Screen1Action>(Screen1State()) {
 
     private var saved = emptyList<Translation>()
@@ -32,12 +35,17 @@ class Screen1ViewModel(
         when (action) {
             is Screen1Action.TextChanged -> _state.update { it.copy(text = action.value) }
             Screen1Action.TranslateClicked -> translate()
-            // Handled by the screen.
-            is Screen1Action.TranslationClicked -> Unit
+            // The screen opens it.
+            is Screen1Action.TranslationClicked -> trackClick(action.id)
             is Screen1Action.InputFocusChanged ->
                 _state.update { it.copy(isInputFocused = action.isFocused) }
             Screen1Action.NewTranslationShown -> _state.update { it.copy(newTranslationId = null) }
         }
+    }
+
+    private fun trackClick(id: Long) {
+        val translation = _state.value.translations.find { it.id == id } ?: return
+        analytics.track(AnalyticsEvent.PhraseClicked(translation))
     }
 
     private fun translate() {

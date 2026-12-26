@@ -7,6 +7,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jan.quicktra.navigation.RootNavigation
 import com.jan.quicktra.presentation.onboarding.ONBOARDING_LIGHT_START
@@ -28,6 +29,11 @@ fun App(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
+
+    LifecycleStartEffect(viewModel) {
+        viewModel.onForeground()
+        onStopOrDispose { viewModel.onBackground() }
+    }
 
     val frost = Frost()
 
@@ -51,7 +57,7 @@ fun App(
                 FlashingLightEffect(light, normalColor = daylight)
                 GlassScene(light, frost = frost, lightsUp = true) {
                     OrbitingLightEffect(light)
-                    RootNavigation(isOnboardingFinished = state == RootState.Main)
+                    RootNavigation(state, onUpdatePutOff = viewModel::onUpdatePutOff)
                 }
             }
         }

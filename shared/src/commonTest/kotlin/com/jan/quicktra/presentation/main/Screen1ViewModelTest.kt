@@ -1,5 +1,7 @@
 package com.jan.quicktra.presentation.main
 
+import com.jan.quicktra.domain.analytics.AnalyticsEvent
+import com.jan.quicktra.fake.FakeAnalytics
 import com.jan.quicktra.fake.FakeTranslationRepository
 import com.jan.quicktra.presentation.MainDispatcherTest
 import com.jan.quicktra.presentation.main.screen1.Screen1Action
@@ -21,7 +23,8 @@ import kotlinx.coroutines.test.runTest
 class Screen1ViewModelTest : MainDispatcherTest() {
 
     private val repository = FakeTranslationRepository()
-    private val viewModel by lazy { Screen1ViewModel(repository) }
+    private val analytics = FakeAnalytics()
+    private val viewModel by lazy { Screen1ViewModel(repository, analytics) }
 
     private fun type(text: String) = viewModel.onAction(Screen1Action.TextChanged(text))
 
@@ -42,6 +45,17 @@ class Screen1ViewModelTest : MainDispatcherTest() {
         runCurrent()
 
         assertEquals(listOf("SAVED"), state.translations.map { it.phrase })
+    }
+
+    @Test
+    fun aClickedPhraseIsReported() = runTest {
+        val saved = repository.translate("saved", 2.seconds..5.seconds).getOrThrow()
+        viewModel
+        runCurrent()
+
+        viewModel.onAction(Screen1Action.TranslationClicked(saved.id))
+
+        assertEquals(listOf<AnalyticsEvent>(AnalyticsEvent.PhraseClicked(saved)), analytics.events)
     }
 
     @Test

@@ -35,6 +35,7 @@ fun Screen1Screen(
                 // What dropUnlessResumed does, for a click with an argument.
                 is Screen1Action.TranslationClicked ->
                     if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        viewModel.onAction(action)
                         onOpenDetails(action.id)
                     }
 

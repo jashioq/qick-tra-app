@@ -6,8 +6,10 @@ import com.jan.quicktra.data.database.DATABASE_FILE_NAME
 import com.jan.quicktra.data.database.createDatabase
 import com.jan.quicktra.data.datastore.DATA_STORE_FILE_NAME
 import com.jan.quicktra.data.datastore.createDataStore
+import com.posthog.kmp.PostHogContext
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
+import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -26,5 +28,6 @@ actual val platformModule: Module = module {
             ),
         )
     }
+    single { PostHogContext(androidApplication()) }
     single<HttpClientEngine> { OkHttp.create() }
 }
