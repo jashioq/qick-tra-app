@@ -3,7 +3,6 @@ package com.jan.quicktra.presentation.main.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,8 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,6 +24,7 @@ import com.jan.quicktra.presentation.main.BAR_HEIGHT
 import com.jan.quicktra.presentation.main.BAR_TEXT_PADDING
 import com.jan.quicktra.presentation.main.DetailsPlate
 import com.jan.quicktra.presentation.main.LanguagePlate
+import com.jan.quicktra.presentation.main.LanguageSheet
 import com.jan.quicktra.presentation.main.PLATE_GAP
 import com.jan.quicktra.presentation.main.listPadding
 import com.jan.quicktra.presentation.main.nameInAppLanguage
@@ -87,8 +85,16 @@ fun SettingsContent(
         }
     }
 
+    val picksTranslationLanguage = state.sheet == SettingsSheet.Picker(LanguageSetting.Translation)
+    LanguageSheet(
+        isOpen = state.isSheetOpen && picksTranslationLanguage,
+        selected = state.translationLanguage,
+        onLanguageClick = { onAction(SettingsAction.LanguageClicked(LanguageSetting.Translation, it)) },
+        onDismiss = { onAction(SettingsAction.SheetDismissed) },
+        error = state.error?.let { stringResource(it.text) },
+    )
     GlassBottomSheet(
-        isOpen = state.isSheetOpen,
+        isOpen = state.isSheetOpen && !picksTranslationLanguage,
         onDismiss = { onAction(SettingsAction.SheetDismissed) },
     ) {
         when (val sheet = state.sheet) {
@@ -97,7 +103,7 @@ fun SettingsContent(
                 DetailsPlate(stringResource(sheet.setting.info), fontSize = 18.sp)
             }
 
-            is SettingsSheet.Picker -> Languages(sheet.setting, state, onAction)
+            is SettingsSheet.Picker -> if (!picksTranslationLanguage) AppLanguages(state, onAction)
             null -> Unit
         }
     }
@@ -140,35 +146,28 @@ private fun Setting(
         }
         LanguagePlate(
             name = language?.let { stringResource(setting.nameOf(it)) }.orEmpty(),
+            // Not selected, so only lit by the light: it stands back behind the title.
             onClick = { onAction(SettingsAction.SettingClicked(setting)) },
-            // Only lit by the light, so that it stands back behind the name.
-            style = EtchStyle(),
         )
     }
 }
 
 @Composable
-private fun ColumnScope.Languages(
-    setting: LanguageSetting,
-    state: SettingsState,
-    onAction: (SettingsAction) -> Unit,
-) {
-    when (state.error) {
-        SettingsError.SaveFailed ->
-            DetailsPlate(stringResource(Res.string.settings_save_error), fontSize = 18.sp)
-
-        null -> Unit
-    }
-    Language.entries.forEach { language ->
-        val isSelected = language == state.language(setting)
+private fun AppLanguages(state: SettingsState, onAction: (SettingsAction) -> Unit) {
+    state.error?.let { DetailsPlate(stringResource(it.text), fontSize = 18.sp) }
+    Language.appLanguages.forEach { language ->
         LanguagePlate(
-            name = stringResource(setting.nameOf(language)),
-            onClick = { onAction(SettingsAction.LanguageClicked(setting, language)) },
-            modifier = Modifier.semantics { selected = isSelected },
-            isChecked = isSelected,
+            name = stringResource(LanguageSetting.App.nameOf(language)),
+            onClick = { onAction(SettingsAction.LanguageClicked(LanguageSetting.App, language)) },
+            isSelected = language == state.appLanguage,
         )
     }
 }
+
+private val SettingsError.text: StringResource
+    get() = when (this) {
+        SettingsError.SaveFailed -> Res.string.settings_save_error
+    }
 
 private val LanguageSetting.title: StringResource
     get() = when (this) {
@@ -187,6 +186,8 @@ private fun LanguageSetting.nameOf(language: Language): StringResource = when (t
     LanguageSetting.App -> when (language) {
         Language.English -> Res.string.language_english_own
         Language.Polish -> Res.string.language_polish_own
+        // The app can't be in any other.
+        else -> language.nameInAppLanguage
     }
 
     LanguageSetting.Translation -> language.nameInAppLanguage

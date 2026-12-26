@@ -131,6 +131,9 @@ GlassBottomSheet(
 }
 ```
 
+`GlassListSheet` is the same for a long list. It only composes the items that can be seen, and its `maxHeight` is a
+share of the height of the screen. In both, what scrolls out at the top or the bottom melts into the glass.
+
 It can be called anywhere inside the `GlassScene`, which shows it over everything else. It is as high
 as its content. What doesn't fit on the screen scrolls. While it is open, the light stays in the center
 of the screen, and tilting the phone moves it like on the details.
@@ -173,8 +176,9 @@ A single screen that shows what the app is for, and asks for the translation lan
   the app is in Polish, it is in English first. `LineReplacement` has when which character changes. After
   that, a `shimmer` in the color of the light passes over it from time to time, and a tap brings the first
   text back for two seconds.
-- The language of the phone is chosen already. The choice is only stored by the button, right before the
-  flag that ends the onboarding.
+- The language of the phone is chosen already, if the app can translate into it, and glows. A click
+  on its plate opens the `LanguageSheet`, and what is chosen there takes its place. The choice is only stored by the button, right before the flag
+  that ends the onboarding.
 
 Unlike everywhere else but on the update screen, the text is normal text: only what can be clicked is made of glass. In the end, the
 main screens slide up.
@@ -294,17 +298,24 @@ presentation/<feature>/<screen>/
 
 ## Languages
 
-`Language` has every language of the app. The settings have two, stored by `SettingsRepository`:
+`Language` has every language that can be translated into. The app itself can only be in those with
+`isAppLanguage`. What is chosen glows, wherever languages are listed. The settings have two, stored by `SettingsRepository`:
 
 * **App language**: of all UI text. Until one is chosen, it is the phone's if the app has it, and
   English otherwise. `AppLanguage` in `App()` switches it while the app runs, so screens stay as they are.
 * **Translation language**: what new translations are made in. Chosen in the onboarding.
 
-To add one:
+To add one to translate into:
 
-1. Add it to `Language` with its ISO 639-1 code, which the service has to know.
+1. Add it to `Language` with its ISO 639-1 code. Try the service with it first: it takes any code, but doesn't
+   write every language well.
+2. Add its name to all `strings.xml` and to `LanguageName.kt`. `LanguageSheet` sorts by name.
+
+To let the app be in it too:
+
+1. Set `isAppLanguage`.
 2. Add `composeResources/values-<code>/strings.xml` with all strings. Missing ones show in English.
-3. Add its name to all `strings.xml`, and in itself to `values` only, and both to `SettingsContent` and `LanguagePlate.kt`.
+3. Add its name in itself to `values` only, and to `SettingsContent`.
 
 ## ViewModels
 

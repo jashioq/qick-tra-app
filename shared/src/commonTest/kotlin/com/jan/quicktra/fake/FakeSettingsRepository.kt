@@ -4,7 +4,7 @@ import com.jan.quicktra.domain.model.Language
 import com.jan.quicktra.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 
-class FakeSettingsRepository : SettingsRepository {
+class FakeSettingsRepository(override val phoneLanguage: Language = Language.English) : SettingsRepository {
 
     override val appLanguage = MutableStateFlow(Language.English)
     override val translationLanguage = MutableStateFlow(Language.English)

@@ -30,6 +30,8 @@ class GlassBottomSheetTest {
 
     private var isOpen by mutableStateOf(false)
     private var contentHeight by mutableStateOf(100.dp)
+    private var isListOpen by mutableStateOf(false)
+    private val composedItems = mutableSetOf<Int>()
     private var clicksBelow = 0
     private lateinit var sheet: GlassSheetState
     private val sensor = object : TiltSensor {
@@ -50,6 +52,12 @@ class GlassBottomSheetTest {
                 Spacer(Modifier.size(SQUARE.dp).background(Color.White))
                 GlassBottomSheet(isOpen, onDismiss = { isOpen = false }) {
                     Spacer(Modifier.fillMaxWidth().height(contentHeight).glassPlate())
+                }
+                GlassListSheet(isListOpen, onDismiss = { isListOpen = false }, maxHeight = 0.75f) {
+                    items(100) {
+                        composedItems += it
+                        Spacer(Modifier.fillMaxWidth().height(50.dp).glassPlate())
+                    }
                 }
             }
         }
@@ -241,6 +249,26 @@ class GlassBottomSheetTest {
         drag(from = 100f, by = 300f)
         settle()
         assertFalse(isOpen, "not closed after the content was back at its top")
+    }
+
+    @Test
+    fun aLongListStopsAtItsHeightAndScrolls() {
+        frame()
+        isListOpen = true
+        settle()
+        assertEquals(HEIGHT * 0.75f, sheet.place.height)
+        assertTrue(composedItems.max() < 20, "all of it was composed: ${composedItems.max()}")
+
+        val last = composedItems.max()
+        drag(from = 350f, by = -150f)
+        settle()
+        assertEquals(1f, sheet.progress, "scrolling up moved the sheet")
+        assertTrue(composedItems.max() > last, "it did not scroll")
+
+        drag(from = 150f, by = 260f)
+        drag(from = 150f, by = 260f)
+        settle()
+        assertFalse(isListOpen, "not closed after the list was back at its top")
     }
 
     @Test

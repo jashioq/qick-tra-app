@@ -27,7 +27,7 @@ import kotlinx.coroutines.test.runTest
 class OnboardingViewModelTest : MainDispatcherTest() {
 
     private val onboarding = FakeOnboardingRepository()
-    private val settings = FakeSettingsRepository()
+    private var settings = FakeSettingsRepository()
     private val analytics = FakeAnalytics()
     private val time = TestTimeSource()
 
@@ -39,11 +39,26 @@ class OnboardingViewModelTest : MainDispatcherTest() {
 
     @Test
     fun startsWithTheLanguageOfThePhone() = runTest {
-        settings.appLanguage.value = Language.Polish
+        // The app can't be in it, but translate into it.
+        settings = FakeSettingsRepository(phoneLanguage = Language.German)
 
-        assertEquals(OnboardingState(Language.Polish), viewModel().state.value)
+        assertEquals(OnboardingState(Language.German), viewModel().state.value)
         // Only a guess so far.
         assertEquals(Language.English, settings.translationLanguage.value)
+    }
+
+    @Test
+    fun anotherLanguageIsChosenInTheSheet() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(OnboardingAction.ChangeLanguageClicked)
+        assertEquals(OnboardingState(Language.English, isLanguageSheetOpen = true), viewModel.state.value)
+        viewModel.onAction(OnboardingAction.LanguageSheetDismissed)
+        assertEquals(OnboardingState(Language.English), viewModel.state.value)
+
+        viewModel.onAction(OnboardingAction.ChangeLanguageClicked)
+        viewModel.onAction(OnboardingAction.LanguageClicked(Language.Japanese))
+        assertEquals(OnboardingState(Language.Japanese), viewModel.state.value)
     }
 
     @Test
@@ -134,6 +149,8 @@ class OnboardingViewModelTest : MainDispatcherTest() {
         viewModel.onAction(OnboardingAction.FinishClicked)
         viewModel.onAction(OnboardingAction.FinishClicked)
         viewModel.onAction(OnboardingAction.LanguageClicked(Language.Polish))
+        viewModel.onAction(OnboardingAction.ChangeLanguageClicked)
+        assertFalse(viewModel.state.value.isLanguageSheetOpen)
         advanceUntilIdle()
 
         assertEquals(1, onboarding.saveCount)

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,8 +21,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -30,11 +37,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -61,6 +74,16 @@ private val HANDLE_WIDTH = 40.dp
 private val HANDLE_HEIGHT = 5.dp
 private val CONTENT_GAP = 12.dp
 
+/** Over which the content melts into the glass where it scrolls out. */
+private val EDGE_FADE = 56.dp
+
+// From the edge inwards. Starts and ends softly, because the eye sees where a straight one does.
+private val MELTING = Array(9) {
+    val share = it / 8f
+    share to Color.Black.copy(alpha = share * share * (3f - 2f * share))
+}
+private val CONTENT_PADDING = PaddingValues(start = SHEET_PADDING, end = SHEET_PADDING, bottom = SHEET_PADDING)
+
 /**
  * A slab of frosted glass that comes up from the bottom of the [GlassScene], over all screens. It is
  * as high as its [content], and what doesn't fit on the screen scrolls. While it opens, everything
@@ -79,12 +102,40 @@ fun GlassBottomSheet(
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val currentContent by rememberUpdatedState(content)
+    SheetEffect(isOpen, onDismiss, maxHeight = 1f) { ScrollingColumn { currentContent() } }
+}
+
+/**
+ * The same for a long list. Only the [items] that can be seen are there, so it opens as fast as a short one.
+ *
+ * @param maxHeight of the whole sheet, as a share of the height of the scene.
+ */
+@Composable
+fun GlassListSheet(
+    isOpen: Boolean,
+    onDismiss: () -> Unit,
+    maxHeight: Float = 1f,
+    items: LazyListScope.() -> Unit,
+) {
+    val currentItems by rememberUpdatedState(items)
+    SheetEffect(isOpen, onDismiss, maxHeight) { ScrollingList { currentItems() } }
+}
+
+/** Opens and closes the sheet of the scene, and moves the light along. */
+@Composable
+private fun SheetEffect(
+    isOpen: Boolean,
+    onDismiss: () -> Unit,
+    maxHeight: Float,
+    body: @Composable () -> Unit,
+) {
     val sheet = LocalGlassScene.current.sheet
     val currentOnDismiss by rememberUpdatedState(onDismiss)
-    val currentContent by rememberUpdatedState(content)
-    DisposableEffect(isOpen, sheet) {
+    val currentBody by rememberUpdatedState(body)
+    DisposableEffect(isOpen, sheet, maxHeight) {
         val owner = Any()
-        if (isOpen) sheet.open(owner, onDismiss = { currentOnDismiss() }) { currentContent() }
+        if (isOpen) sheet.open(owner, onDismiss = { currentOnDismiss() }, GlassSheetContent(maxHeight) { currentBody() })
         onDispose { sheet.close(owner) }
     }
     LightTargetEffect(if (isOpen) CENTER else null)
@@ -109,12 +160,10 @@ internal fun GlassSheetHost(sheet: GlassSheetState) {
 }
 
 @Composable
-private fun SheetContent(sheet: GlassSheetState, content: @Composable ColumnScope.() -> Unit) {
-    val scrollState = rememberScrollState()
-    val scrolls = scrollState.canScrollForward || scrollState.canScrollBackward
+private fun SheetContent(sheet: GlassSheetState, content: GlassSheetContent) {
     Column(
         modifier = Modifier
-            .sheetPlace(sheet)
+            .sheetPlace(sheet, content.maxHeight)
             .semantics {
                 dismiss {
                     sheet.dismiss()
@@ -131,7 +180,9 @@ private fun SheetContent(sheet: GlassSheetState, content: @Composable ColumnScop
             )
             .nestedScroll(remember(sheet) { SheetScrollConnection(sheet) })
             // Follows its content, also when that changes while it is open.
-            .animateContentSize(spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow)),
+            .animateContentSize(spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow))
+            // What scrolls out at the bottom goes along the corners of the glass.
+            .clip(RoundedCornerShape(CORNER_RADIUS)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(
@@ -142,29 +193,102 @@ private fun SheetContent(sheet: GlassSheetState, content: @Composable ColumnScop
                 .size(HANDLE_WIDTH, HANDLE_HEIGHT)
                 .background(Color.White, CircleShape),
         )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                // Otherwise the sheet itself is dragged, wherever the finger is.
-                .verticalScroll(scrollState, enabled = scrolls, overscrollEffect = null)
-                .padding(start = SHEET_PADDING, end = SHEET_PADDING, bottom = SHEET_PADDING),
-            verticalArrangement = Arrangement.spacedBy(CONTENT_GAP),
-            content = content,
-        )
+        content.body()
     }
 }
+
+// Both only scroll if there is something to scroll. Otherwise the sheet itself is dragged, wherever the
+// finger is.
+
+@Composable
+private fun ScrollingColumn(content: @Composable ColumnScope.() -> Unit) {
+    val state = rememberScrollState()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .meltingEdges(
+                hiddenAbove = { state.value.toFloat() },
+                hiddenBelow = { (state.maxValue - state.value).toFloat() },
+            )
+            .verticalScroll(state, enabled = state.scrolls, overscrollEffect = null)
+            .padding(CONTENT_PADDING),
+        verticalArrangement = Arrangement.spacedBy(CONTENT_GAP),
+        content = content,
+    )
+}
+
+@Composable
+private fun ScrollingList(items: LazyListScope.() -> Unit) {
+    val state = rememberLazyListState()
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth().meltingEdges(state::hiddenAbove, state::hiddenBelow),
+        state = state,
+        contentPadding = CONTENT_PADDING,
+        verticalArrangement = Arrangement.spacedBy(CONTENT_GAP),
+        userScrollEnabled = state.scrolls,
+        overscrollEffect = null,
+        content = items,
+    )
+}
+
+private val ScrollableState.scrolls: Boolean get() = canScrollForward || canScrollBackward
+
+// In pixels. Only exact close to the end, further away it is more than enough.
+
+private fun LazyListState.hiddenAbove(): Float =
+    if (firstVisibleItemIndex > 0) Float.MAX_VALUE else firstVisibleItemScrollOffset.toFloat()
+
+private fun LazyListState.hiddenBelow(): Float {
+    val info = layoutInfo
+    val last = info.visibleItemsInfo.lastOrNull() ?: return 0f
+    if (last.index < info.totalItemsCount - 1) return Float.MAX_VALUE
+    return (last.offset + last.size + info.afterContentPadding - info.viewportEndOffset).toFloat()
+}
+
+/**
+ * What scrolls out melts into the glass instead of being cut off. The fade grows with how much is hidden
+ * past an edge, so there is none at the start and the end of the content.
+ */
+private fun Modifier.meltingEdges(hiddenAbove: () -> Float, hiddenBelow: () -> Float): Modifier = this
+    .graphicsLayer {
+        val fades = hiddenAbove() > 0f || hiddenBelow() > 0f
+        compositingStrategy = if (fades) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+    }
+    .drawWithContent {
+        drawContent()
+        val top = hiddenAbove().coerceIn(0f, EDGE_FADE.toPx())
+        if (top > 0f) {
+            drawRect(
+                brush = Brush.verticalGradient(*MELTING, startY = 0f, endY = top),
+                size = Size(size.width, top),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+        val bottom = hiddenBelow().coerceIn(0f, EDGE_FADE.toPx())
+        if (bottom > 0f) {
+            drawRect(
+                brush = Brush.verticalGradient(*MELTING, startY = size.height, endY = size.height - bottom),
+                topLeft = Offset(0f, size.height - bottom),
+                size = Size(size.width, bottom),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
 
 /**
  * Lays the sheet out where it is when it is open, and moves it from there while drawing. So nothing is
  * measured or placed again while it moves.
  */
 @Composable
-private fun Modifier.sheetPlace(sheet: GlassSheetState): Modifier {
+private fun Modifier.sheetPlace(sheet: GlassSheetState, maxHeightShare: Float): Modifier {
     val insets = WindowInsets.safeDrawing
     return layout { measurable, constraints ->
         val margin = SHEET_MARGIN.roundToPx()
         val width = minOf(constraints.maxWidth - 2 * margin, MAX_SHEET_WIDTH.roundToPx())
-        val maxHeight = constraints.maxHeight - margin - insets.getTop(this) - ROOM_ABOVE.roundToPx()
+        val maxHeight = minOf(
+            constraints.maxHeight - margin - insets.getTop(this) - ROOM_ABOVE.roundToPx(),
+            (constraints.maxHeight * maxHeightShare).roundToInt(),
+        )
         val placeable = measurable.measure(
             Constraints(minWidth = width, maxWidth = width, maxHeight = maxHeight.coerceAtLeast(0)),
         )

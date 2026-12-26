@@ -6,7 +6,6 @@ import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TargetBasedAnimation
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -52,6 +51,9 @@ private const val LOOKAHEAD_SECONDS = 0.2f
 // In heights of the sheet per second. A harder flick would throw it too far.
 private const val MAX_VELOCITY = 5f
 
+/** @param maxHeight of the whole sheet, as a share of the height of the scene. */
+internal class GlassSheetContent(val maxHeight: Float, val body: @Composable () -> Unit)
+
 /**
  * The one sheet of a [GlassScene]. Its [progress] is all that moves: the sheet, what is under it and
  * the light on both are derived from it. So they are always in step, whether it is driven by an
@@ -69,7 +71,7 @@ internal class GlassSheetState(private val coroutineScope: CoroutineScope) {
         private set
 
     /** What is on it. Null once it is out of sight. */
-    var content: (@Composable ColumnScope.() -> Unit)? by mutableStateOf(null)
+    var content: GlassSheetContent? by mutableStateOf(null)
         private set
 
     /** Where it is when it is open, in pixels of the scene. */
@@ -105,7 +107,7 @@ internal class GlassSheetState(private val coroutineScope: CoroutineScope) {
     private var motion: Job? = null
 
     /** [owner] tells sheets apart: a new one can open while the last one is still closing. */
-    fun open(owner: Any, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    fun open(owner: Any, onDismiss: () -> Unit, content: GlassSheetContent) {
         this.owner = owner
         this.onDismiss = onDismiss
         this.content = content

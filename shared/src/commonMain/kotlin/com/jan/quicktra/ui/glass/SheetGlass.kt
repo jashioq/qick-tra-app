@@ -19,7 +19,7 @@ import com.jan.quicktra.ui.glass.shader.SHEET_SHADER
 import com.jan.quicktra.ui.glass.shader.createPlatformShader
 import com.jan.quicktra.ui.glass.shader.setSceneUniforms
 
-private val CORNER_RADIUS = 46.dp
+internal val CORNER_RADIUS = 46.dp
 private val EDGE_WIDTH = 26.dp
 
 /** How frosted it is: a little, so that what is under it can still be made out. */

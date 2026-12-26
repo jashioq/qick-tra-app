@@ -12,7 +12,7 @@ import kotlinx.coroutines.test.runTest
 class DataStoreSettingsRepositoryTest {
 
     private val dataStore = FakeDataStore()
-    private val repository = DataStoreSettingsRepository(dataStore, phoneLanguage = Language.Polish)
+    private val repository = DataStoreSettingsRepository(dataStore, phoneLanguageCode = "pl")
 
     @Test
     fun startsWithThePhonesLanguageAndTranslatesIntoEnglish() = runTest {
@@ -39,7 +39,7 @@ class DataStoreSettingsRepositoryTest {
         repository.setAppLanguage(Language.English)
         repository.setTranslationLanguage(Language.Polish)
 
-        val afterRestart = DataStoreSettingsRepository(dataStore, phoneLanguage = Language.Polish)
+        val afterRestart = DataStoreSettingsRepository(dataStore, phoneLanguageCode = "pl")
 
         assertEquals(Language.English, afterRestart.appLanguage.first())
         assertEquals(Language.Polish, afterRestart.translationLanguage.first())
@@ -49,5 +49,14 @@ class DataStoreSettingsRepositoryTest {
     fun aPhoneInAnotherLanguageGetsEnglish() {
         assertEquals(Language.Polish, Language.forPhone("pl"))
         assertEquals(Language.English, Language.forPhone("de"))
+    }
+
+    @Test
+    fun aPhoneInALanguageOnlyForTranslationsStillGetsItForThose() = runTest {
+        val german = DataStoreSettingsRepository(dataStore, phoneLanguageCode = "de")
+        assertEquals(Language.German, german.phoneLanguage)
+        assertEquals(Language.English, german.appLanguage.first())
+
+        assertEquals(Language.English, DataStoreSettingsRepository(dataStore, "xx").phoneLanguage)
     }
 }

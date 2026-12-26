@@ -24,8 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.jan.quicktra.domain.model.Language
 import com.jan.quicktra.presentation.main.BAR_FONT_SIZE
@@ -33,6 +31,7 @@ import com.jan.quicktra.presentation.main.BAR_GAP
 import com.jan.quicktra.presentation.main.BAR_HEIGHT
 import com.jan.quicktra.presentation.main.EDGE_PADDING
 import com.jan.quicktra.presentation.main.LanguagePlate
+import com.jan.quicktra.presentation.main.LanguageSheet
 import com.jan.quicktra.presentation.main.PLATE_GAP
 import com.jan.quicktra.presentation.main.SIDE_PADDING
 import com.jan.quicktra.presentation.main.nameInAppLanguage
@@ -89,6 +88,12 @@ fun OnboardingContent(
             }
         }
     }
+    LanguageSheet(
+        isOpen = state.isLanguageSheetOpen,
+        selected = state.language,
+        onLanguageClick = { onAction(OnboardingAction.LanguageClicked(it)) },
+        onDismiss = { onAction(OnboardingAction.LanguageSheetDismissed) },
+    )
 }
 
 @Composable
@@ -103,15 +108,11 @@ private fun LanguageChoice(
     verticalArrangement = Arrangement.spacedBy(PLATE_GAP),
 ) {
     PlainText(stringResource(Res.string.onboarding_language))
-    Language.entries.forEach { language ->
-        val isSelected = language == state.language
-        LanguagePlate(
-            name = stringResource(language.nameInAppLanguage),
-            onClick = { onAction(OnboardingAction.LanguageClicked(language)) },
-            modifier = Modifier.semantics { selected = isSelected },
-            isChecked = isSelected,
-        )
-    }
+    LanguagePlate(
+        name = stringResource(state.language.nameInAppLanguage),
+        onClick = { onAction(OnboardingAction.ChangeLanguageClicked) },
+        isSelected = true,
+    )
     when (state.error) {
         OnboardingError.SaveFailed -> PlainText(stringResource(Res.string.onboarding_save_error))
         null -> Unit

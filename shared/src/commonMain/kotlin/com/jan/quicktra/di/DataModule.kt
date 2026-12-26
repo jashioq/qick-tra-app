@@ -18,7 +18,6 @@ import com.jan.quicktra.data.repository.DefaultTranslationRepository
 import com.jan.quicktra.domain.analytics.Analytics
 import com.jan.quicktra.domain.analytics.LaunchClock
 import com.jan.quicktra.domain.analytics.ScreenTracker
-import com.jan.quicktra.domain.model.Language
 import com.jan.quicktra.domain.repository.ConfigRepository
 import com.jan.quicktra.domain.repository.OnboardingRepository
 import com.jan.quicktra.domain.repository.SettingsRepository
@@ -40,7 +39,7 @@ val dataModule = module {
 
     singleOf(::DataStoreOnboardingRepository) { bind<OnboardingRepository>() }
     single<SettingsRepository> {
-        DataStoreSettingsRepository(get(), phoneLanguage = Language.forPhone(Locale.current.language))
+        DataStoreSettingsRepository(get(), phoneLanguageCode = Locale.current.language)
     }
     singleOf(::DefaultTranslationRepository) { bind<TranslationRepository>() }
     single<ConfigRepository> { DefaultConfigRepository(get(), get()) }

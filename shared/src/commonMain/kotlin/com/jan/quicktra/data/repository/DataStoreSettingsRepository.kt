@@ -9,14 +9,16 @@ import com.jan.quicktra.domain.model.Language
 import com.jan.quicktra.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.Flow
 
-/** @param phoneLanguage what the app is in until a language is chosen. */
+/** @param phoneLanguageCode the app is in that language until one is chosen, if it can be. */
 class DataStoreSettingsRepository(
     private val dataStore: DataStore<Preferences>,
-    phoneLanguage: Language,
+    phoneLanguageCode: String,
 ) : SettingsRepository {
 
+    override val phoneLanguage: Language = Language.ofCode(phoneLanguageCode) ?: Language.English
+
     override val appLanguage: Flow<Language> =
-        dataStore.observe { Language.ofCode(it[APP_LANGUAGE]) ?: phoneLanguage }
+        dataStore.observe { Language.ofCode(it[APP_LANGUAGE]) ?: Language.forPhone(phoneLanguageCode) }
 
     override val translationLanguage: Flow<Language> =
         dataStore.observe { Language.ofCode(it[TRANSLATION_LANGUAGE]) ?: Language.English }
