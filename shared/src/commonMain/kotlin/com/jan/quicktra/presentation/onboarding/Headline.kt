@@ -3,6 +3,7 @@ package com.jan.quicktra.presentation.onboarding
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +22,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -35,6 +37,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.jan.quicktra.ui.glass.LocalGlassScene
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
 // Not in sp: it is as large as fits already.
@@ -42,8 +46,11 @@ private val FONT_SIZE = 50.dp
 private val LOW_FONT_SIZE = 36.dp
 private const val LINE_HEIGHT = 1.02f
 
-/** Long enough to read the original. */
-private const val START_MILLIS = 1_300f
+/** When the first replacement starts. The scene still comes up out of the dark then. */
+private const val START_MILLIS = 500L
+
+/** How long the original is there after a tap. */
+private const val ORIGINAL_MILLIS = 2_000L
 
 /** How long the replacement takes for a width of the font size. */
 private const val EM_MILLIS = 150f
@@ -55,8 +62,8 @@ private const val ORIGINAL_ALPHA = 0.6f
 
 /**
  * The large text at the top of the onboarding. It is there as [original] first, which is replaced by [text]
- * character by character once the scene is lit. After that, it shimmers from time to time. On a screen
- * that is wider than high, it is a single line.
+ * character by character as the app opens. After that, it shimmers from time to time, and a tap brings the
+ * original back for a moment. On a screen that is wider than high, it is a single line.
  *
  * @param text with a line break where it should have one.
  * @param original the same in another language.
@@ -75,27 +82,47 @@ internal fun Headline(text: String, original: String, modifier: Modifier = Modif
 
         val scene = LocalGlassScene.current
         val endMillis = measured.endMillis
-        var isReplaced by rememberSaveable { mutableStateOf(false) }
-        // In real time.
+        var wasReplaced by rememberSaveable { mutableStateOf(false) }
+        var isAtRest by remember { mutableStateOf(false) }
+        var isToOriginal by remember { mutableStateOf(false) }
+        // Of the current replacement, in real time.
         val millis = remember { Animatable(0f) }
+        // Nobody receives while something is going on, so a tap does nothing then.
+        val taps = remember { Channel<Unit>(Channel.RENDEZVOUS) }
+
         LaunchedEffect(scene, endMillis) {
-            if (isReplaced) {
-                millis.snapTo(endMillis)
-                return@LaunchedEffect
+            suspend fun replace(toOriginal: Boolean) {
+                isToOriginal = toOriginal
+                millis.snapTo(0f)
+                millis.animateTo(endMillis, tween(endMillis.toInt(), easing = LinearEasing))
             }
-            // The app starts in the dark.
-            snapshotFlow { scene.isLit }.first { it }
-            val left = (endMillis - millis.value).coerceAtLeast(0f)
-            millis.animateTo(endMillis, tween(left.toInt(), easing = LinearEasing))
-            isReplaced = true
+            if (wasReplaced) {
+                isToOriginal = false
+                millis.snapTo(endMillis)
+            } else {
+                // The app starts in the dark.
+                snapshotFlow { scene.isVisible }.first { it }
+                delay(START_MILLIS)
+                replace(toOriginal = false)
+                wasReplaced = true
+            }
+            while (true) {
+                isAtRest = true
+                taps.receive()
+                isAtRest = false
+                replace(toOriginal = true)
+                delay(ORIGINAL_MILLIS)
+                replace(toOriginal = false)
+            }
         }
 
         Spacer(
             Modifier
                 .fillMaxWidth()
                 .height(with(density) { measured.height.toDp() })
-                .shimmer(isReplaced)
-                .drawBehind { measured.draw(this, millis.value) }
+                .pointerInput(taps) { detectTapGestures { taps.trySend(Unit) } }
+                .shimmer(isAtRest)
+                .drawBehind { measured.draw(this, millis.value, isToOriginal) }
                 .clearAndSetSemantics {
                     contentDescription = text.replace('\n', ' ')
                     heading()
@@ -123,33 +150,40 @@ private class MeasuredHeadline(
         )
     }
     private val rise = fontSize * RISE
-    private val old = originalLines.map { MeasuredLine(it, style, measurer) }
-    private val new = lines.map { MeasuredLine(it, style, measurer) }
-    private val rowCount = maxOf(old.size, new.size)
-    private val lineHeight = (old + new).maxOf { it.height }
+    private val original = originalLines.map { MeasuredLine(it, style, measurer) }
+    private val text = lines.map { MeasuredLine(it, style, measurer) }
+    private val rowCount = maxOf(original.size, text.size)
+    private val lineHeight = (original + text).maxOf { it.height }
 
     // One line after the other.
     private val replacements = buildList {
-        var start = START_MILLIS
+        var start = 0f
         repeat(rowCount) { row ->
-            val width = maxOf(old.getOrNull(row)?.width ?: 0f, new.getOrNull(row)?.width ?: 0f)
+            val width = maxOf(original.getOrNull(row)?.width ?: 0f, text.getOrNull(row)?.width ?: 0f)
             add(LineReplacement(start, EM_MILLIS / fontSize, width).also { start = it.passedMillis })
         }
     }
 
-    val width = (old + new).maxOf { it.width }
+    val width = (original + text).maxOf { it.width }
     val height = lineHeight * rowCount
     val endMillis = replacements.last().endMillis
 
-    fun draw(scope: DrawScope, millis: Float) = replacements.forEachIndexed { row, replacement ->
-        scope.translate(top = lineHeight * row) {
-            old.getOrNull(row)?.draw(this) { x ->
-                val gone = replacement.gone(x, millis)
-                CharLook(alpha = (1f - gone) * ORIGINAL_ALPHA, top = -gone * rise)
-            }
-            new.getOrNull(row)?.draw(this) { x ->
-                val arrived = replacement.arrived(x, millis)
-                CharLook(alpha = arrived, top = (1f - arrived) * rise)
+    /** @param isToOriginal whether the original replaces the text, instead of the other way around. */
+    fun draw(scope: DrawScope, millis: Float, isToOriginal: Boolean) {
+        val old = if (isToOriginal) text else original
+        val new = if (isToOriginal) original else text
+        val oldAlpha = if (isToOriginal) 1f else ORIGINAL_ALPHA
+        val newAlpha = if (isToOriginal) ORIGINAL_ALPHA else 1f
+        replacements.forEachIndexed { row, replacement ->
+            scope.translate(top = lineHeight * row) {
+                old.getOrNull(row)?.draw(this) { x ->
+                    val gone = replacement.gone(x, millis)
+                    CharLook(alpha = (1f - gone) * oldAlpha, top = -gone * rise)
+                }
+                new.getOrNull(row)?.draw(this) { x ->
+                    val arrived = replacement.arrived(x, millis)
+                    CharLook(alpha = arrived * newAlpha, top = (1f - arrived) * rise)
+                }
             }
         }
     }

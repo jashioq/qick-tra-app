@@ -57,6 +57,7 @@ internal fun LightingUp(scene: GlassSceneState) {
             steady = if (seconds < STEADY_SECONDS && isShown) steady + 1 else 0
             steady < STEADY_FRAMES && waited < MOST_SECONDS_IN_THE_DARK
         }
+        scene.isVisible = true
         forEachFrame { seconds ->
             lit += seconds / LIGHT_UP_SECONDS
             lit < 1f

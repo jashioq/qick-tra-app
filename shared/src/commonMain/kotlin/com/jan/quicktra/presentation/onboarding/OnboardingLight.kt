@@ -37,7 +37,7 @@ internal fun OnboardingLightEffect() {
         if (isInCenter) return@LaunchedEffect
         // The app starts in the dark. If the onboarding is shown again, the light first has to get there.
         snapshotFlow {
-            scene.isLit && (scene.light.position - ONBOARDING_LIGHT_START).getDistance() < NEAR
+            scene.isVisible && (scene.light.position - ONBOARDING_LIGHT_START).getDistance() < NEAR
         }.first { it }
         delay(ONBOARDING_LIGHT_START_MILLIS)
         isInCenter = true

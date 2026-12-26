@@ -46,9 +46,15 @@ class GlassSceneState internal constructor(
     internal val sheet: GlassSheetState,
     isLit: Boolean = true,
 ) {
-    /** False while the scene is still dark or comes up out of it. What should be seen waits for it. */
-    var isLit by mutableStateOf(isLit)
+    /**
+     * False while the scene is still dark. True from the first moment that it comes up out of it, so that an
+     * animation that waits for it is seen from its start, and nothing is ever seen standing still.
+     */
+    var isVisible by mutableStateOf(isLit)
         internal set
+
+    /** Whether it is all the way up. */
+    internal var isLit by mutableStateOf(isLit)
 
     var light by mutableStateOf(light)
         internal set

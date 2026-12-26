@@ -50,6 +50,32 @@ class LightingUpTest {
         assertTrue(brightness.last() > first.sum() + 100, "stays dark: $brightness")
     }
 
+    /** What waits for it moves from the first moment that it can be seen, and not before. */
+    @Test
+    fun isVisibleAsSoonAsItGetsBrighter() {
+        var state: GlassSceneState? = null
+        val scene = ImageComposeScene(20, 40, Density(1f)) {
+            GlassScene(LightState(), lightsUp = true) {
+                state = LocalGlassScene.current
+                FrostedBackground()
+            }
+        }
+        try {
+            val frames = List(100) {
+                val red = scene.render(time).pixels().channel(10, 20, 0)
+                time += 16_666_667L
+                red to state!!.isVisible
+            }
+            val dark = frames.first().first
+            val visibleAt = frames.indexOfFirst { it.second }
+            val brighterAt = frames.indexOfFirst { it.first > dark + 1 }
+            assertTrue(visibleAt in 1..brighterAt, "visible at $visibleAt, brighter at $brighterAt")
+            assertTrue(brighterAt - visibleAt < 20, "visible at $visibleAt, brighter at $brighterAt")
+        } finally {
+            scene.close()
+        }
+    }
+
     /** Drawn in time, but not shown: the thread that draws is busy with the shaders. */
     @Test
     fun waitsUntilFramesGetToTheScreen() {

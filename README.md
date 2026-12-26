@@ -169,7 +169,8 @@ A single screen that shows what the app is for, and asks for the translation lan
   them brighter where the light is, and they are faint behind the headline and the buttons.
 - The `Headline` is in Polish first, and is replaced by the language of the app character by character. If
   the app is in Polish, it is in English first. `LineReplacement` has when which character changes. After
-  that, a `shimmer` passes over it from time to time.
+  that, a `shimmer` in the color of the light passes over it from time to time, and a tap brings the first
+  text back for two seconds.
 - The language of the phone is chosen already. The choice is only stored by the button, right before the
   flag that ends the onboarding.
 
@@ -195,7 +196,8 @@ from `LaunchBackground` in the asset catalog: change both together.
   anyone sees it. `LocalFrameOnScreen` tells which frames are really shown.
 * What covers the scene is not quite opaque. Otherwise nothing under it would be drawn, and the shaders
   would only be compiled during the fade.
-* An animation that should be seen from its start waits for `GlassSceneState.isLit`.
+* An animation that should be seen from its start waits for `GlassSceneState.isVisible`, which is true as
+  soon as the fade starts. So everything moves from the first moment that it can be seen.
 
 ### Searching words
 

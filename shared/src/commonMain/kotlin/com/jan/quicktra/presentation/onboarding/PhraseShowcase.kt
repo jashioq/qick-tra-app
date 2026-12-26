@@ -104,7 +104,7 @@ internal fun PhraseShowcase(
     var nanos by remember { mutableLongStateOf(0L) }
     LaunchedEffect(scene, lifecycleOwner) {
         // The app starts in the dark.
-        snapshotFlow { scene.isLit }.first { it }
+        snapshotFlow { scene.isVisible }.first { it }
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             var last = withFrameNanos { it }
             while (true) withFrameNanos {

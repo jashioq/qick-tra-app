@@ -2,6 +2,7 @@ package com.jan.quicktra.presentation.onboarding
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -14,8 +15,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.jan.quicktra.ui.glass.LocalGlassScene
+import kotlin.math.pow
 import kotlinx.coroutines.delay
 
 private const val FIRST_PAUSE_MILLIS = 700L
@@ -27,21 +32,53 @@ private val BAND_WIDTH = 190.dp
 /** How much further right the band is at the top, as a share of the height. */
 private const val SLANT = 0.45f
 
-// White can't get any brighter, so the band has the color of the light, and is white-hot in the middle.
-private val AMBER = Color(0xFFFFB56B)
-private val BAND = arrayOf(
-    0f to AMBER.copy(alpha = 0f),
-    0.3f to AMBER.copy(alpha = 0.85f),
-    0.5f to Color(0xFFFFF6E8),
-    0.7f to AMBER.copy(alpha = 0.85f),
-    1f to AMBER.copy(alpha = 0f),
-)
+private const val BAND_ALPHA = 0.85f
 
-/** While [isOn], a band of light passes over the content from time to time. Only what is drawn catches it. */
+/** White has 1, and what shimmers is white. So the band can't be brighter than that, only darker. */
+private const val MAX_LUMINANCE = 0.42f
+
+/**
+ * The color of a band of light on something white: that of the [light], but dark enough to be seen on it.
+ * That matters when the light is almost white itself.
+ */
+internal fun shimmerColor(light: Color): Color {
+    val luminance = light.luminance()
+    if (luminance <= MAX_LUMINANCE) return light
+    // Luminance is linear, and the color is not.
+    val share = (MAX_LUMINANCE / luminance).pow(1f / GAMMA)
+    return Color(light.red * share, light.green * share, light.blue * share)
+}
+
+private const val GAMMA = 2.2f
+
+/** White-hot in the middle. */
+private fun band(color: Color, start: Offset, end: Offset): Brush {
+    val edge = color.copy(alpha = BAND_ALPHA)
+    val outside = color.copy(alpha = 0f)
+    return Brush.linearGradient(
+        0f to outside,
+        0.3f to edge,
+        0.5f to lerp(color, Color.White, 0.92f),
+        0.7f to edge,
+        1f to outside,
+        start = start,
+        end = end,
+    )
+}
+
+/**
+ * While [isOn], a band of light passes over the content from time to time. Only what is drawn catches it.
+ * It has the color of the light of the scene. One that is on its way still goes to the end when it is
+ * turned off.
+ */
 internal fun Modifier.shimmer(isOn: Boolean): Modifier = composed {
+    val scene = LocalGlassScene.current
     val passed = remember { Animatable(0f) }
     LaunchedEffect(isOn) {
-        passed.snapTo(0f)
+        if (passed.value > 0f) {
+            passed.animateTo(1f, tween(((1f - passed.value) * PASS_MILLIS).toInt(), easing = LinearEasing))
+            passed.snapTo(0f)
+        }
         if (!isOn) return@LaunchedEffect
         delay(FIRST_PAUSE_MILLIS)
         while (true) {
@@ -66,6 +103,6 @@ internal fun Modifier.shimmer(isOn: Boolean): Modifier = composed {
             val start = Offset(left, 0f)
             // At a right angle to the edge of the band.
             val end = start + Offset(band, band * SLANT)
-            drawRect(Brush.linearGradient(*BAND, start = start, end = end), blendMode = BlendMode.SrcAtop)
+            drawRect(band(shimmerColor(scene.light.color), start, end), blendMode = BlendMode.SrcAtop)
         }
 }
