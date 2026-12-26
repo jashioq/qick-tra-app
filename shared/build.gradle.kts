@@ -10,6 +10,32 @@ plugins {
     alias(libs.plugins.androidxRoom3)
 }
 
+/** Writes the key of the translation lambda into a Kotlin constant, so it stays out of git. */
+abstract class GeneratePhraseApiKey : DefaultTask() {
+    @get:Input
+    @get:Optional
+    abstract val apiKey: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val key = apiKey.orNull?.takeIf { it.isNotBlank() }
+            ?: throw GradleException("PHRASE_API_KEY is not set. Export it in ~/.zshenv.")
+        val literal = key.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$")
+        outputDir.file("com/jan/quicktra/PhraseApiKey.kt").get().asFile.apply {
+            parentFile.mkdirs()
+            writeText("package com.jan.quicktra\n\ninternal const val PHRASE_API_KEY = \"$literal\"\n")
+        }
+    }
+}
+
+val generatePhraseApiKey = tasks.register<GeneratePhraseApiKey>("generatePhraseApiKey") {
+    apiKey = providers.environmentVariable("PHRASE_API_KEY")
+    outputDir = layout.buildDirectory.dir("generated/phraseApiKey/kotlin")
+}
+
 kotlin {
     listOf(
         iosArm64(),
@@ -48,6 +74,9 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
+        }
+        commonMain {
+            kotlin.srcDir(generatePhraseApiKey)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)

@@ -2,6 +2,7 @@ package com.jan.quicktra.data
 
 import androidx.room3.Room
 import app.cash.turbine.test
+import com.jan.quicktra.PHRASE_API_KEY
 import com.jan.quicktra.data.database.AppDatabase
 import com.jan.quicktra.data.database.createDatabase
 import com.jan.quicktra.data.network.TranslationRemoteDataSource
@@ -75,6 +76,13 @@ class DefaultTranslationRepositoryTest {
             Json.parseToJsonElement("""{"text":"shibuya des","targetLanguage":"en"}"""),
             Json.parseToJsonElement(request.body.toByteArray().decodeToString()),
         )
+    }
+
+    @Test
+    fun sendsTheApiKey() = runTest {
+        repository.translate("shibuya des", noDelay).getOrThrow()
+
+        assertEquals(PHRASE_API_KEY, engine.requestHistory.single().headers["x-api-key"])
     }
 
     @Test
