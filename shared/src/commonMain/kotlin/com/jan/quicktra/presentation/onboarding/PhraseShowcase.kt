@@ -53,7 +53,7 @@ private const val BASELINE = 0.69f
 private const val GAP = 0.6f
 
 // Behind the headline and the buttons, and how far it takes to get there.
-private const val FAINT_ALPHA = 0.1f
+private const val FAINT_ALPHA = 0.08f
 private val CLEAR_FADE = 56.dp
 
 /** Of the rows, per second. Different, so that they never line up. */

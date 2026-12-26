@@ -1,8 +1,5 @@
 package com.jan.quicktra.presentation.onboarding
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -22,15 +19,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
@@ -53,19 +45,14 @@ import com.jan.quicktra.ui.glass.EtchedText
 import com.jan.quicktra.ui.glass.FrostedBackground
 import com.jan.quicktra.ui.glass.GlassButton
 import com.jan.quicktra.ui.glass.GlassScene
-import com.jan.quicktra.ui.glass.LocalGlassScene
 import com.jan.quicktra.ui.glass.rememberLightState
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 import quicktra.shared.generated.resources.Res
 import quicktra.shared.generated.resources.onboarding_finish
 import quicktra.shared.generated.resources.onboarding_language
 import quicktra.shared.generated.resources.onboarding_save_error
 import quicktra.shared.generated.resources.onboarding_title
-import quicktra.shared.generated.resources.onboarding_title_heard
-
-private const val HEADLINE_TURN_MILLIS = 1_600
+import quicktra.shared.generated.resources.onboarding_title_original
 
 /**
  * Shows what the app is for, and asks for the language to translate into. The phrases are the background
@@ -78,7 +65,6 @@ fun OnboardingContent(
     onAction: (OnboardingAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val turning = rememberHeadlineTurning()
     var headlineHeight by remember { mutableIntStateOf(0) }
     var choiceHeight by remember { mutableIntStateOf(0) }
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -90,8 +76,7 @@ fun OnboardingContent(
         Column {
             Headline(
                 text = stringResource(Res.string.onboarding_title),
-                heard = stringResource(Res.string.onboarding_title_heard),
-                turned = { turning.value },
+                original = stringResource(Res.string.onboarding_title_original),
                 modifier = Modifier
                     .onSizeChanged { headlineHeight = it.height }
                     .windowInsetsPadding(
@@ -149,23 +134,6 @@ private fun LanguageChoice(
 @Composable
 private fun PlainText(text: String) =
     Text(text = text, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-
-/** Goes from 0 to 1 when the light leaves the top. Once it is there, it stays. */
-@Composable
-private fun rememberHeadlineTurning(): State<Float> {
-    val scene = LocalGlassScene.current
-    var isDone by rememberSaveable { mutableStateOf(false) }
-    val turned = remember { Animatable(if (isDone) 1f else 0f) }
-    LaunchedEffect(scene) {
-        if (isDone) return@LaunchedEffect
-        // The app starts in the dark.
-        snapshotFlow { scene.isLit }.first { it }
-        delay(ONBOARDING_LIGHT_START_MILLIS)
-        turned.animateTo(1f, tween(HEADLINE_TURN_MILLIS, easing = LinearEasing))
-        isDone = true
-    }
-    return turned.asState()
-}
 
 @Preview
 @Composable

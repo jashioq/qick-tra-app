@@ -1,7 +1,7 @@
 <resources>
     <string name="onboarding_title">Zrozum, co\nsłyszysz</string>
-    <!-- The title as it sounds, with as many lines. -->
-    <string name="onboarding_title_heard">zrozum co\nswyszysz</string>
+    <!-- English, because the title itself is in Polish. It is what the title is translated from. -->
+    <string name="onboarding_title_original">Know what\nyou heard</string>
     <string name="onboarding_language">Tłumacz na</string>
     <string name="onboarding_finish">Zaczynamy</string>
     <string name="onboarding_save_error">Nie udało się zapisać. Spróbuj ponownie.</string>

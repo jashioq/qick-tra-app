@@ -167,8 +167,9 @@ A single screen that shows what the app is for, and asks for the translation lan
   as they sound, and turn into how they are written as they cross the screen. `HeardPhrase.kt` has the
   phrases, and `PhraseShowcase.kt` the speeds and sizes. There are as many rows as fit. `litByScene` makes
   them brighter where the light is, and they are faint behind the headline and the buttons.
-- The `Headline` does the same as the phrases: it is there as it sounds, and turns when the light leaves
-  the top.
+- The `Headline` is in Polish first, and is replaced by the language of the app character by character. If
+  the app is in Polish, it is in English first. `LineReplacement` has when which character changes. After
+  that, a `shimmer` passes over it from time to time.
 - The language of the phone is chosen already. The choice is only stored by the button, right before the
   flag that ends the onboarding.
 

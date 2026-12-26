@@ -1,7 +1,7 @@
 <resources>
     <string name="onboarding_title">Know what\nyou heard</string>
-    <!-- The title as it sounds, with as many lines. -->
-    <string name="onboarding_title_heard">noh wot\nyu hurd</string>
+    <!-- Always Polish, because it is what the title is translated from. -->
+    <string name="onboarding_title_original">Zrozum, co\nsłyszysz</string>
     <string name="onboarding_language">Translate into</string>
     <string name="onboarding_finish">Start</string>
     <string name="onboarding_save_error">Could not save. Please try again.</string>
