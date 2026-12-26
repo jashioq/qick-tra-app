@@ -161,15 +161,19 @@ measures the plates in the rendered frames.
 
 ### Onboarding
 
-1. `Onboarding1` shows what the app is for: rows of phrases move from right to left without an end. They
-   come in as they sound, and turn into how they are written as they cross the screen. `HeardPhrase.kt`
-   has the phrases, and `PhraseShowcase` the speeds and sizes at its top. There are as many rows as fit.
-   `litByScene` makes them brighter where the light is.
-2. `Onboarding2` asks for the translation language. The language of the phone is chosen already. It is
-   only stored by the button, right before the flag that ends the onboarding.
+A single screen that shows what the app is for, and asks for the translation language.
 
-`OnboardingLayout` is what both look like. Unlike everywhere else, the text is normal text: only what can
-be clicked is made of glass. Each step slides up, and so do the main screens in the end.
+- The background is `PhraseShowcase`: rows of phrases move from right to left without an end. They come in
+  as they sound, and turn into how they are written as they cross the screen. `HeardPhrase.kt` has the
+  phrases, and `PhraseShowcase.kt` the speeds and sizes. There are as many rows as fit. `litByScene` makes
+  them brighter where the light is, and they are faint behind the headline and the buttons.
+- The `Headline` does the same as the phrases: it is there as it sounds, and turns when the light leaves
+  the top.
+- The language of the phone is chosen already. The choice is only stored by the button, right before the
+  flag that ends the onboarding.
+
+Unlike everywhere else, the text is normal text: only what can be clicked is made of glass. In the end, the
+main screens slide up.
 
 `OnboardingLightEffect` keeps the light at the top for a second, and then in the center, where it follows
 a tilt.
@@ -195,7 +199,8 @@ from `LaunchBackground` in the asset catalog: change both together.
 ### Searching words
 
 `HomeScreen` holds three pages next to each other: the settings, all words, and on the right Screen1,
-where the app starts. Swiping between them closes the keyboard. `MainLayout.kt` has what the main screens share: sizes, paddings and the layout of details.
+where the app starts. Swiping between them closes the keyboard, and `PageDots` show which one it is.
+`MainLayout.kt` has what the main screens share: sizes, paddings and the layout of details.
 
 Details can be left with a swipe to the right that starts anywhere, not only at the edge of the screen.
 `Modifier.swipeToGoBack` does that for any screen with a back button: it reports the swipe to the

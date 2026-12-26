@@ -1,4 +1,4 @@
-package com.jan.quicktra.presentation.onboarding.onboarding1
+package com.jan.quicktra.presentation.onboarding
 
 // Where the center of a phrase is, as a fraction of the width, when it starts to turn into how it is
 // written, and when it is done. Before and after, a phrase that fits on the screen can be read in full.

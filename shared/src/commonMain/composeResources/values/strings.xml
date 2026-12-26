@@ -1,9 +1,11 @@
 <resources>
-    <string name="onboarding1_title">Type what you hear</string>
-    <string name="onboarding1_next">Next</string>
-    <string name="onboarding2_title">Translate into</string>
-    <string name="onboarding2_finish">Start</string>
-    <string name="onboarding2_save_error">Could not save. Please try again.</string>
+    <string name="onboarding_title">Know what\nyou heard</string>
+    <!-- The title as it sounds, with as many lines. -->
+    <string name="onboarding_title_heard">noh wot\nyu hurd</string>
+    <string name="onboarding_language">Translate into</string>
+    <string name="onboarding_finish">Start</string>
+    <string name="onboarding_save_error">Could not save. Please try again.</string>
+    <string name="page_dots">Page %1$d of %2$d</string>
     <string name="screen1_input_hint">Type a phrase</string>
     <string name="screen1_translate">Translate</string>
     <string name="screen1_translation_error">Could not translate. Please try again.</string>

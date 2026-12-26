@@ -18,7 +18,8 @@ import kotlinx.coroutines.flow.first
 /** Where the light is when the onboarding starts. */
 internal val ONBOARDING_LIGHT_START = Offset(0.5f, 0f)
 
-private const val START_MILLIS = 1_000L
+/** How long it stays there. */
+internal const val ONBOARDING_LIGHT_START_MILLIS = 1_000L
 
 // Of the scene. The last bit of the way to the top takes long and can't be seen.
 private const val NEAR = 0.03f
@@ -38,7 +39,7 @@ internal fun OnboardingLightEffect() {
         snapshotFlow {
             scene.isLit && (scene.light.position - ONBOARDING_LIGHT_START).getDistance() < NEAR
         }.first { it }
-        delay(START_MILLIS)
+        delay(ONBOARDING_LIGHT_START_MILLIS)
         isInCenter = true
     }
     LightTargetEffect(if (isInCenter) LIGHT_IN_CENTER else ONBOARDING_LIGHT_START)

@@ -4,10 +4,6 @@ import com.jan.quicktra.domain.model.Language
 import com.jan.quicktra.fake.FakeOnboardingRepository
 import com.jan.quicktra.fake.FakeSettingsRepository
 import com.jan.quicktra.presentation.MainDispatcherTest
-import com.jan.quicktra.presentation.onboarding.onboarding2.Onboarding2Action
-import com.jan.quicktra.presentation.onboarding.onboarding2.Onboarding2Error
-import com.jan.quicktra.presentation.onboarding.onboarding2.Onboarding2State
-import com.jan.quicktra.presentation.onboarding.onboarding2.Onboarding2ViewModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -19,19 +15,19 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class Onboarding2ViewModelTest : MainDispatcherTest() {
+class OnboardingViewModelTest : MainDispatcherTest() {
 
     private val onboarding = FakeOnboardingRepository()
     private val settings = FakeSettingsRepository()
 
     private fun TestScope.viewModel() =
-        Onboarding2ViewModel(onboarding, settings).also { advanceUntilIdle() }
+        OnboardingViewModel(onboarding, settings).also { advanceUntilIdle() }
 
     @Test
     fun startsWithTheLanguageOfThePhone() = runTest {
         settings.appLanguage.value = Language.Polish
 
-        assertEquals(Onboarding2State(Language.Polish), viewModel().state.value)
+        assertEquals(OnboardingState(Language.Polish), viewModel().state.value)
         // Only a guess so far.
         assertEquals(Language.English, settings.translationLanguage.value)
     }
@@ -40,12 +36,12 @@ class Onboarding2ViewModelTest : MainDispatcherTest() {
     fun finishStoresTheChosenLanguageAndTheFlagAndStaysSaving() = runTest {
         val viewModel = viewModel()
 
-        viewModel.onAction(Onboarding2Action.LanguageClicked(Language.Polish))
-        assertEquals(Onboarding2State(Language.Polish), viewModel.state.value)
+        viewModel.onAction(OnboardingAction.LanguageClicked(Language.Polish))
+        assertEquals(OnboardingState(Language.Polish), viewModel.state.value)
 
-        viewModel.onAction(Onboarding2Action.FinishClicked)
+        viewModel.onAction(OnboardingAction.FinishClicked)
         advanceUntilIdle()
-        assertEquals(Onboarding2State(Language.Polish, isSaving = true), viewModel.state.value)
+        assertEquals(OnboardingState(Language.Polish, isSaving = true), viewModel.state.value)
         assertEquals(Language.Polish, settings.translationLanguage.value)
         assertTrue(onboarding.isOnboardingFinished.first())
     }
@@ -55,10 +51,10 @@ class Onboarding2ViewModelTest : MainDispatcherTest() {
         settings.failure = RuntimeException("disk full")
         val viewModel = viewModel()
 
-        viewModel.onAction(Onboarding2Action.FinishClicked)
+        viewModel.onAction(OnboardingAction.FinishClicked)
         advanceUntilIdle()
 
-        assertEquals(Onboarding2Error.SaveFailed, viewModel.state.value.error)
+        assertEquals(OnboardingError.SaveFailed, viewModel.state.value.error)
         assertFalse(viewModel.state.value.isSaving)
         assertFalse(onboarding.isOnboardingFinished.first())
     }
@@ -67,15 +63,15 @@ class Onboarding2ViewModelTest : MainDispatcherTest() {
     fun retryAfterFailureClearsError() = runTest {
         onboarding.failure = RuntimeException("disk full")
         val viewModel = viewModel()
-        viewModel.onAction(Onboarding2Action.FinishClicked)
+        viewModel.onAction(OnboardingAction.FinishClicked)
         advanceUntilIdle()
-        assertEquals(Onboarding2Error.SaveFailed, viewModel.state.value.error)
+        assertEquals(OnboardingError.SaveFailed, viewModel.state.value.error)
 
         onboarding.failure = null
-        viewModel.onAction(Onboarding2Action.FinishClicked)
+        viewModel.onAction(OnboardingAction.FinishClicked)
         advanceUntilIdle()
 
-        assertEquals(Onboarding2State(Language.English, isSaving = true), viewModel.state.value)
+        assertEquals(OnboardingState(Language.English, isSaving = true), viewModel.state.value)
         assertTrue(onboarding.isOnboardingFinished.first())
     }
 
@@ -83,9 +79,9 @@ class Onboarding2ViewModelTest : MainDispatcherTest() {
     fun clicksWhileSavingAreIgnored() = runTest {
         val viewModel = viewModel()
 
-        viewModel.onAction(Onboarding2Action.FinishClicked)
-        viewModel.onAction(Onboarding2Action.FinishClicked)
-        viewModel.onAction(Onboarding2Action.LanguageClicked(Language.Polish))
+        viewModel.onAction(OnboardingAction.FinishClicked)
+        viewModel.onAction(OnboardingAction.FinishClicked)
+        viewModel.onAction(OnboardingAction.LanguageClicked(Language.Polish))
         advanceUntilIdle()
 
         assertEquals(1, onboarding.saveCount)

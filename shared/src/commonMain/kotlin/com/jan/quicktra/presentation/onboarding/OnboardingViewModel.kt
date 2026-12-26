@@ -1,4 +1,4 @@
-package com.jan.quicktra.presentation.onboarding.onboarding2
+package com.jan.quicktra.presentation.onboarding
 
 import androidx.lifecycle.viewModelScope
 import com.jan.quicktra.domain.model.Language
@@ -9,10 +9,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class Onboarding2ViewModel(
+class OnboardingViewModel(
     private val onboardingRepository: OnboardingRepository,
     private val settingsRepository: SettingsRepository,
-) : BaseViewModel<Onboarding2State, Onboarding2Action>(Onboarding2State()) {
+) : BaseViewModel<OnboardingState, OnboardingAction>(OnboardingState()) {
 
     init {
         viewModelScope.launch {
@@ -22,12 +22,12 @@ class Onboarding2ViewModel(
         }
     }
 
-    override fun onAction(action: Onboarding2Action) {
+    override fun onAction(action: OnboardingAction) {
         when (action) {
-            is Onboarding2Action.LanguageClicked ->
+            is OnboardingAction.LanguageClicked ->
                 _state.update { if (it.isSaving) it else it.copy(language = action.language) }
 
-            Onboarding2Action.FinishClicked -> finishOnboarding()
+            OnboardingAction.FinishClicked -> finishOnboarding()
         }
     }
 
@@ -41,7 +41,7 @@ class Onboarding2ViewModel(
             val isSaved = settingsRepository.setTranslationLanguage(language).isSuccess &&
                 onboardingRepository.setOnboardingFinished().isSuccess
             if (!isSaved) {
-                _state.update { it.copy(isSaving = false, error = Onboarding2Error.SaveFailed) }
+                _state.update { it.copy(isSaving = false, error = OnboardingError.SaveFailed) }
             }
         }
     }

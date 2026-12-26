@@ -7,10 +7,7 @@ import kotlinx.serialization.Serializable
 sealed interface Route : NavKey {
 
     @Serializable
-    data object Onboarding1 : Route
-
-    @Serializable
-    data object Onboarding2 : Route
+    data object Onboarding : Route
 
     /** Screen1, and to the left of it the words and the settings. */
     @Serializable

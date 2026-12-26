@@ -67,7 +67,7 @@ internal val LIGHT_IN_CENTER = Offset(0.5f, 0.5f)
 private val DETAILS_ICON_SIZE = 30.dp
 
 /**
- * Around a list over the whole screen, whose items bring the gap below them. The insets are part of
+ * Around a list over a whole page of the home screen, whose items bring the gap below them. The insets are part of
  * its content, so it can be seen under the system bars while it scrolls.
  */
 @Composable
@@ -78,8 +78,8 @@ internal fun listPadding(): PaddingValues {
         start = insets.calculateStartPadding(direction) + SIDE_PADDING,
         top = insets.calculateTopPadding() + EDGE_PADDING,
         end = insets.calculateEndPadding(direction) + SIDE_PADDING,
-        // The last item brings a gap of its own.
-        bottom = insets.calculateBottomPadding() + EDGE_PADDING - PLATE_GAP,
+        // Everything can be scrolled out from under the dots. The last item brings a gap of its own.
+        bottom = maxOf(insets.calculateBottomPadding(), pageDotsBottom() + PAGE_DOTS_HEIGHT) + EDGE_PADDING - PLATE_GAP,
     )
 }
 

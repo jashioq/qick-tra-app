@@ -1,11 +1,10 @@
-package com.jan.quicktra.presentation.onboarding.onboarding1
+package com.jan.quicktra.presentation.onboarding
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -24,9 +24,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -37,27 +35,26 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import com.jan.quicktra.presentation.main.BAR_GAP
-import com.jan.quicktra.presentation.main.BAR_HEIGHT
-import com.jan.quicktra.presentation.main.EDGE_PADDING
 import com.jan.quicktra.ui.glass.LivelyEffect
 import com.jan.quicktra.ui.glass.LocalGlassScene
 import com.jan.quicktra.ui.glass.litByScene
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 
 // As many rows as fit, and they share the height.
-private val MIN_ROW_HEIGHT = 74.dp
+private val MIN_ROW_HEIGHT = 62.dp
 private val MAX_ROW_HEIGHT = 110.dp
 
 // As shares of the height of a row. The baseline is measured from its top.
-private const val FONT_SIZE = 0.66f
-private const val BASELINE = 0.72f
+private const val FONT_SIZE = 0.56f
+private const val BASELINE = 0.69f
 private const val GAP = 0.6f
+
+// Behind the headline and the buttons, and how far it takes to get there.
+private const val FAINT_ALPHA = 0.1f
+private val CLEAR_FADE = 56.dp
 
 /** Of the rows, per second. Different, so that they never line up. */
 private val SPEEDS = listOf(44.dp, 60.dp, 50.dp, 68.dp, 47.dp, 63.dp, 54.dp)
@@ -65,7 +62,7 @@ private val SPEEDS = listOf(44.dp, 60.dp, 50.dp, 68.dp, 47.dp, 63.dp, 54.dp)
 /** How far each row is further along at the start than the one above it, as a share of its length. */
 private const val ROW_SHIFT = 0.38f
 
-/** Over which what is heard fades out, and right behind that what is written fades in. A share of the font size. */
+/** Over which a phrase fades while it turns, as a share of the font size. */
 private const val FADE_WIDTH = 0.6f
 
 // Of what is heard, so that what is written stands out.
@@ -81,23 +78,25 @@ private const val MAX_FRAME_NANOS = 100_000_000L
 /**
  * Rows of phrases that move from right to left without an end. They come in as they sound, and turn into
  * how they are written on their way across the screen. The light brings them out.
+ *
+ * @param height as many rows as fit into it, but always one. If those are more than [rows], they repeat.
+ * @param clearTop from here to [clearBottom] nothing is in front of them, in pixels. Elsewhere they are faint.
  */
 @Composable
 internal fun PhraseShowcase(
+    height: Dp,
+    clearTop: () -> Int,
+    clearBottom: () -> Int,
     modifier: Modifier = Modifier,
     rows: List<List<HeardPhrase>> = HEARD_PHRASES,
 ) {
     val density = LocalDensity.current
-    val window = LocalWindowInfo.current
-    val insets = WindowInsets.safeDrawing
-    val space = with(density) { (window.containerSize.height - insets.getTop(this) - insets.getBottom(this)).toDp() } -
-        (EDGE_PADDING + BAR_HEIGHT + BAR_GAP) * 2
-    val rowCount = (space / MIN_ROW_HEIGHT).toInt().coerceIn(1, rows.size)
-    val rowHeight = (space / rowCount).coerceIn(MIN_ROW_HEIGHT, MAX_ROW_HEIGHT)
+    val rowCount = (height / MIN_ROW_HEIGHT).toInt().coerceAtLeast(1)
+    val rowHeight = (height / rowCount).coerceIn(MIN_ROW_HEIGHT, MAX_ROW_HEIGHT)
 
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val measuredRows = remember(measurer, density, rows, rowCount, rowHeight) {
-        rows.take(rowCount).map { PhraseRow(it, measurer, density, rowHeight) }
+        List(rowCount) { PhraseRow(rows[it % rows.size], measurer, density, rowHeight) }
     }
 
     val scene = LocalGlassScene.current
@@ -130,9 +129,10 @@ internal fun PhraseShowcase(
 
     Box(
         modifier
-            .acrossTheScreen(window.containerSize.width)
+            .fillMaxWidth()
             .height(rowHeight * rowCount)
             .litByScene()
+            .faintOutside(clearTop, clearBottom)
             // It never stops changing, and the title says what it shows.
             .clearAndSetSemantics {},
     ) {
@@ -155,11 +155,27 @@ internal fun PhraseShowcase(
     }
 }
 
-/** As wide as the screen, even though the parent has a padding on both sides. */
-private fun Modifier.acrossTheScreen(screenWidth: Int) = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints.copy(minWidth = screenWidth, maxWidth = screenWidth))
-    val width = screenWidth.coerceIn(constraints.minWidth, constraints.maxWidth)
-    layout(width, placeable.height) { placeable.place(((width - screenWidth) / 2f).roundToInt(), 0) }
+/** Has to be in a layer, such as that of [litByScene]. */
+private fun Modifier.faintOutside(top: () -> Int, bottom: () -> Int) = drawWithContent {
+    drawContent()
+    val faint = Color.White.copy(alpha = FAINT_ALPHA)
+    val start = top().toFloat()
+    // On a low screen there is little or nothing between them. A gradient needs some length.
+    val end = bottom().toFloat().coerceAtLeast(start + 2f)
+    val fade = CLEAR_FADE.toPx().coerceAtMost((end - start) / 2f)
+    // One half each, because a gradient goes on beyond its ends.
+    val middle = (start + end) / 2f
+    drawRect(
+        Brush.verticalGradient(listOf(faint, Color.White), startY = start, endY = start + fade),
+        size = Size(size.width, middle),
+        blendMode = BlendMode.DstIn,
+    )
+    drawRect(
+        Brush.verticalGradient(listOf(Color.White, faint), startY = end - fade, endY = end),
+        topLeft = Offset(0f, middle),
+        size = Size(size.width, size.height - middle),
+        blendMode = BlendMode.DstIn,
+    )
 }
 
 /** Phrases that are measured once. Everything is in pixels. */
@@ -188,24 +204,21 @@ private class PhraseRow(phrases: List<HeardPhrase>, measurer: TextMeasurer, dens
     val items = EndlessRow(textWidths.map { it + height * GAP })
 
     fun drawHeard(scope: DrawScope, index: Int, left: Float, turned: Float) {
-        val edge = edge(index, left, turned)
         scope.draw(heard[index], index, left, isTurning = turned > 0f) {
-            Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.White, startX = edge - fade, endX = edge)
+            heardMask(edge(index, left, turned), fade)
         }
     }
 
     fun drawWritten(scope: DrawScope, index: Int, left: Float, turned: Float) {
-        val edge = edge(index, left, turned) - fade
         scope.draw(written[index], index, left, isTurning = turned < 1f) {
-            Brush.horizontalGradient(0f to Color.White, 1f to Color.Transparent, startX = edge - fade, endX = edge)
+            writtenMask(edge(index, left, turned), fade)
         }
     }
 
-    /** Sweeps over a phrase from the left while it turns. Left of it is what is written. */
     private fun edge(index: Int, left: Float, turned: Float): Float {
         val center = left + items.widths[index] / 2f
         val half = textWidths[index] / 2f
-        return lerp(center - half, center + half + 2f * fade, turned)
+        return sweepEdge(center - half, center + half, fade, turned)
     }
 
     private inline fun DrawScope.draw(

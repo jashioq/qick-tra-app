@@ -1,9 +1,11 @@
 <resources>
-    <string name="onboarding1_title">Wpisz, co słyszysz</string>
-    <string name="onboarding1_next">Dalej</string>
-    <string name="onboarding2_title">Tłumacz na</string>
-    <string name="onboarding2_finish">Zaczynamy</string>
-    <string name="onboarding2_save_error">Nie udało się zapisać. Spróbuj ponownie.</string>
+    <string name="onboarding_title">Zrozum, co\nsłyszysz</string>
+    <!-- The title as it sounds, with as many lines. -->
+    <string name="onboarding_title_heard">zrozum co\nswyszysz</string>
+    <string name="onboarding_language">Tłumacz na</string>
+    <string name="onboarding_finish">Zaczynamy</string>
+    <string name="onboarding_save_error">Nie udało się zapisać. Spróbuj ponownie.</string>
+    <string name="page_dots">Strona %1$d z %2$d</string>
     <string name="screen1_input_hint">Wpisz frazę</string>
     <string name="screen1_translate">Przetłumacz</string>
     <string name="screen1_translation_error">Nie udało się przetłumaczyć. Spróbuj ponownie.</string>

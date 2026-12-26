@@ -1,8 +1,6 @@
 package com.jan.quicktra.presentation.onboarding
 
-import com.jan.quicktra.presentation.onboarding.onboarding1.EndlessRow
-import com.jan.quicktra.presentation.onboarding.onboarding1.HEARD_PHRASES
-import com.jan.quicktra.presentation.onboarding.onboarding1.turnedAt
+import com.jan.quicktra.presentation.onboarding.HEARD_PHRASES
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
