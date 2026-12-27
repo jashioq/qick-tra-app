@@ -403,8 +403,8 @@ It is a `RootState` like the onboarding and not a route, so there is no way arou
 ## Legal
 
 `LegalScreen` opens from the settings. It says which service gets what, links to the privacy policy and lists the
-licenses. `docs/privacy-policy.md` is the policy, which GitHub Pages serves at
-`PRIVACY_POLICY_URL` in `AppIds.kt`. If another service than AWS translates, change the screen and
+licenses. `docs/privacy-policy.md` is the policy. The repository `policy-host` has a copy as `index.md`, which GitHub Pages
+serves at `PRIVACY_POLICY_URL` in `AppIds.kt`. If another service than AWS translates, change the screen and
 the policy together.
 
 What the app collects is declared in four places that have to agree: `LegalScreen`, the policy,

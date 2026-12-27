@@ -10,5 +10,5 @@ used only to improve the app. It does not include what you type or your translat
 AWS and PostHog process this data only for the app and have to protect it as described here. It is not sold or used
 for ads, and is kept only as long as it is needed for the above.
 
-**Your choices.** To stop all of this, delete the app. To have your data deleted, or for any question, open an issue at
-<https://github.com/jashioq/qick-tra-app/issues>.
+**Your choices.** To stop all of this, delete the app. To have your data deleted, or for any question, write to
+<cr.boost.pl@gmail.com>.
