@@ -57,7 +57,7 @@ class DefaultTranslationRepository(
         val requestId = Uuid.random().toString()
         return try {
             val request = TranslationRequest(text, settingsRepository.translationLanguage.first().code)
-            analytics.track(AnalyticsEvent.TranslationRequested(requestId, request.text, request.targetLanguage))
+            analytics.track(AnalyticsEvent.TranslationRequested(requestId, request.targetLanguage))
             // Measured inside, so without the time that a fast response is held back.
             val (response, apiTime) = delayWithin(delayRange) {
                 measureTimedValue { remoteDataSource.translate(request) }
@@ -77,7 +77,6 @@ class DefaultTranslationRepository(
                 e,
                 mapOf(
                     "request_id" to requestId,
-                    "requested_phrase" to text,
                     "total_time_ms" to start.elapsedNow().inWholeMilliseconds,
                 ),
             )

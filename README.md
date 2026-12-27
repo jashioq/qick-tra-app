@@ -253,9 +253,10 @@ frames that are cheap to draw, and a smooth one has the slow work done before an
 
 **No delay the first time**
 
-* The GPU compiles a shader when it is first drawn, and again for some new ways to draw it. The app does
-  nothing about that in advance: iOS keeps what it has compiled, so only the first time after an install
-  or an update can stutter.
+* The GPU compiles a shader when it is first drawn, and again for some new ways to draw it. iOS keeps what it
+  has compiled, so this only takes time after an install or an update. `ShaderWarmUp` has it done while the app
+  is still dark: it draws one of everything there is, and an open sheet. What draws in a new way, such as another
+  shader, blend mode or size of a blur, belongs in there.
 * A blur never changes its size. Each size is a shader of its own, so a growing blur would compile one
   after the other while it moves. The screens under a sheet fade over to a blurred version instead.
 * `KeyboardWarmUp` lets iOS load its keyboard at the start too.
@@ -328,8 +329,9 @@ To let the app be in it too:
 ## Analytics
 
 `Analytics.track(event)` is the only way to send an event. `AnalyticsEvent` has all of them, with the names and
-properties that [PostHog](https://eu.posthog.com) stores. What the user typed is in there too, so the consent,
-the privacy policy and the App Store label have to say so.
+properties that [PostHog](https://eu.posthog.com) stores. What the user typed, and what came back for it, is
+never in there, not even in the message of an error. The privacy policy, the legal screen and the App Store label
+rely on that.
 
 | Who | Reports |
 |---|---|
@@ -397,6 +399,17 @@ It is a `RootState` like the onboarding and not a route, so there is no way arou
 * To let everybody in again, remove `update` or turn the flag off.
 
 `APP_STORE_ID` in `AppIds.kt` has to be set, or the button leads nowhere.
+
+## Legal
+
+`LegalScreen` opens from the settings. It says which service gets what, links to the privacy policy and lists the
+licenses. `docs/privacy-policy.md` is the policy, which GitHub Pages serves at
+`PRIVACY_POLICY_URL` in `AppIds.kt`. If another service than AWS translates, change the screen and
+the policy together.
+
+What the app collects is declared in four places that have to agree: `LegalScreen`, the policy,
+`iosApp/iosApp/PrivacyInfo.xcprivacy` and the privacy label in App Store Connect. A new dependency goes into
+`OpenSourceLicense`.
 
 ## Navigation events
 

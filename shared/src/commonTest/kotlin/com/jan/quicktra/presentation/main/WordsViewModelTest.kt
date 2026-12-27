@@ -88,7 +88,6 @@ class WordsViewModelTest : MainDispatcherTest() {
         runCurrent()
 
         val event = analytics.events.single() as AnalyticsEvent.WordClicked
-        assertEquals("topic marker", event.word.meaning)
         assertEquals(2L, event.properties["translation_id"])
     }
 

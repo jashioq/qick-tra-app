@@ -23,20 +23,21 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.currentTime
-import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 
 /** Runs against a real in-memory database. Only the server is fake. */
 class DefaultTranslationRepositoryTest {
@@ -214,7 +215,6 @@ class DefaultTranslationRepositoryTest {
         val (request, result) = analytics.events
         assertIs<AnalyticsEvent.TranslationRequested>(request)
         assertIs<AnalyticsEvent.TranslationResult>(result)
-        assertEquals("shibuya des", request.requestedPhrase)
         assertEquals("en", request.targetLanguage)
         assertEquals(request.requestId, result.requestId)
         assertEquals(translation, result.translation)
@@ -222,12 +222,30 @@ class DefaultTranslationRepositoryTest {
 
         val properties = result.properties
         assertEquals(translation.id, properties["translation_id"])
-        assertEquals("shibuya des", properties["requested_phrase"])
-        assertEquals("渋谷です", properties["phrase"])
-        assertEquals(
-            mapOf("word" to "渋谷", "reading" to "Shibuya", "meaning" to "Shibuya", "explanation" to "A station."),
-            (properties["words"] as List<*>).first(),
-        )
+        assertEquals("en", properties["target_language"])
+    }
+
+    /** The privacy policy says so. */
+    @Test
+    fun noEventHasWhatWasTypedOrTranslated() = runTest {
+        val translation = repository.translate("shibuya des", noDelay).getOrThrow()
+        analytics.track(AnalyticsEvent.PhraseClicked(translation))
+        analytics.track(AnalyticsEvent.WordClicked(translation))
+        repository.delete(translation.id).getOrThrow()
+        // Both errors quote the answer in their message.
+        status = HttpStatusCode.InternalServerError
+        repository.translate("shibuya des", noDelay)
+        status = HttpStatusCode.OK
+        responseBody = """{"phrase":"渋谷です","translation":"It is Shibuya"}"""
+        repository.translate("shibuya des", noDelay)
+
+        assertEquals(9, analytics.events.size)
+        analytics.events.forEach { event ->
+            val sent = event.properties.toString()
+            listOf("shibuya", "渋谷", "trains").forEach {
+                assertFalse(sent.contains(it, ignoreCase = true), "${event.name} has $it: $sent")
+            }
+        }
     }
 
     @Test
@@ -241,7 +259,6 @@ class DefaultTranslationRepositoryTest {
         val errors = analytics.events.filterIsInstance<AnalyticsEvent.Error>()
         assertEquals(listOf(ErrorType.Service, ErrorType.BadResponse), errors.map { it.type })
         assertEquals(500, errors[0].properties["service_status"])
-        assertEquals("one", errors[0].properties["requested_phrase"])
         val requests = analytics.events.filterIsInstance<AnalyticsEvent.TranslationRequested>()
         assertEquals(requests.map { it.requestId }, errors.map { it.properties["request_id"] })
     }

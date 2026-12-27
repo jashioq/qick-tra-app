@@ -12,6 +12,7 @@ enum class Screen(val id: String) {
     Settings("settings"),
     TranslationDetails("translation_details"),
     WordDetails("word_details"),
+    Legal("legal"),
     Screen2("screen2"),
     UpdateAvailable("update_available"),
     UpdateRequired("update_required"),

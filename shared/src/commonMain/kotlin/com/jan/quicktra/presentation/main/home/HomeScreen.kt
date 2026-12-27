@@ -37,6 +37,7 @@ private const val PAGE_COUNT = 3
 fun HomeScreen(
     onOpenDetails: (translationId: Long) -> Unit,
     onOpenWord: (word: String) -> Unit,
+    onOpenLegal: () -> Unit,
     onPageShown: (Screen) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -69,7 +70,7 @@ fun HomeScreen(
             beyondViewportPageCount = PAGE_COUNT - 1,
         ) { page ->
             when (page) {
-                SETTINGS_PAGE -> SettingsScreen()
+                SETTINGS_PAGE -> SettingsScreen(onOpenLegal)
                 WORDS_PAGE -> WordsScreen(onOpenWord)
                 else -> Screen1Screen(onOpenDetails)
             }

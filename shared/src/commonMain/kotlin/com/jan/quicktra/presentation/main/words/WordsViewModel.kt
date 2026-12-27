@@ -39,10 +39,10 @@ class WordsViewModel(
     }
 
     private fun trackClick(clicked: String) {
-        val word = _state.value.words.find { it.isSameWordAs(clicked) } ?: return
+        if (_state.value.words.none { it.isSameWordAs(clicked) }) return
         viewModelScope.launch {
             val source = repository.translations.first().sourceOf(clicked)
-            analytics.track(AnalyticsEvent.WordClicked(word, source))
+            analytics.track(AnalyticsEvent.WordClicked(source))
         }
     }
 }

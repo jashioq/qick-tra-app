@@ -23,6 +23,13 @@
     <string name="settings_info">Info: %1$s</string>
     <string name="settings_reset_onboarding">Reset onboarding</string>
     <string name="settings_save_error">Could not save. Please try again.</string>
+    <string name="settings_legal">Legal</string>
+    <string name="legal_translation_title">Translations</string>
+    <string name="legal_translation_text">What you type is sent over an encrypted connection to an AI service of Amazon Web Services (AWS) in the United States, which translates it. AI can make mistakes. Your translations are saved on this phone, until you delete them or the app.</string>
+    <string name="legal_analytics_title">Usage statistics</string>
+    <string name="legal_analytics_text">PostHog, on servers in the EU, receives how the app is used: which screens are opened and for how long, settings, clicks and errors. It also receives a random ID of this installation, the model and system of the phone, and the IP address, which tells the approximate location. What you type and your translations are not sent to PostHog.</string>
+    <string name="legal_privacy_policy">Privacy policy</string>
+    <string name="legal_licenses">Open-source licenses</string>
     <string name="language_arabic">Arabic</string>
     <string name="language_bengali">Bengali</string>
     <string name="language_bulgarian">Bulgarian</string>

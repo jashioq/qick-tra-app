@@ -12,3 +12,6 @@ internal const val APP_STORE_ID = ""
 
 /** Events of debug builds are printed instead of sent, unless this is true. For trying out PostHog. */
 internal const val SENDS_EVENTS_OF_DEBUG_BUILDS = true
+
+/** `docs/privacy-policy.md` on GitHub Pages. App Store Connect needs the same address. */
+internal const val PRIVACY_POLICY_URL = "https://jashioq.github.io/qick-tra-app/privacy-policy"

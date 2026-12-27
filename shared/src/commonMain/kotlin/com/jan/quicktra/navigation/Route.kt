@@ -20,5 +20,8 @@ sealed interface Route : NavKey {
     data class WordDetails(val word: String) : Route
 
     @Serializable
+    data object Legal : Route
+
+    @Serializable
     data class Screen2(val text: String) : Route
 }

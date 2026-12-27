@@ -23,6 +23,13 @@
     <string name="settings_info">Informacje: %1$s</string>
     <string name="settings_reset_onboarding">Zresetuj wprowadzenie</string>
     <string name="settings_save_error">Nie udało się zapisać. Spróbuj ponownie.</string>
+    <string name="settings_legal">Informacje prawne</string>
+    <string name="legal_translation_title">Tłumaczenia</string>
+    <string name="legal_translation_text">Wpisany tekst jest wysyłany szyfrowanym połączeniem do usługi AI firmy Amazon Web Services (AWS) w Stanach Zjednoczonych, która go tłumaczy. AI może się mylić. Tłumaczenia są zapisane na tym telefonie, dopóki nie usuniesz ich lub aplikacji.</string>
+    <string name="legal_analytics_title">Statystyki użycia</string>
+    <string name="legal_analytics_text">PostHog, na serwerach w UE, otrzymuje informacje o tym, jak używana jest aplikacja: które ekrany są otwierane i na jak długo, ustawienia, kliknięcia i błędy. Otrzymuje też losowy identyfikator tej instalacji, model i system telefonu oraz adres IP, który wskazuje przybliżoną lokalizację. Wpisany tekst i tłumaczenia nie są wysyłane do PostHog.</string>
+    <string name="legal_privacy_policy">Polityka prywatności</string>
+    <string name="legal_licenses">Licencje open source</string>
     <string name="language_arabic">Arabski</string>
     <string name="language_bengali">Bengalski</string>
     <string name="language_bulgarian">Bułgarski</string>

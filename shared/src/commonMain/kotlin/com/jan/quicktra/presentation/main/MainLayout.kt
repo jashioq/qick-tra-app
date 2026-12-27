@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -142,4 +143,24 @@ internal fun DetailsPlate(text: String, fontSize: TextUnit) {
             .padding(horizontal = SIDE_PADDING, vertical = TEXT_PADDING),
         style = EtchStyle(glows = true),
     )
+}
+
+/** One of the answers next to each other at the end of a sheet that asks something. */
+@Composable
+internal fun RowScope.ConfirmationButton(text: String, onClick: () -> Unit) {
+    GlassButton(onClick = { onClick() }, modifier = Modifier.weight(1f).heightIn(min = BAR_HEIGHT)) {
+        EtchedText(text, BAR_FONT_SIZE, style = EtchStyle(glows = true))
+    }
+}
+
+/** A button as wide as the screen that glows. */
+@Composable
+internal fun WideButton(text: String, onClick: () -> Unit) {
+    GlassButton(
+        onClick = { onClick() },
+        modifier = Modifier.fillMaxWidth().heightIn(min = BAR_HEIGHT),
+        cornerRadius = BAR_HEIGHT / 2,
+    ) {
+        EtchedText(text, BAR_FONT_SIZE, style = EtchStyle(glows = true))
+    }
 }

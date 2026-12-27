@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,6 +25,7 @@ import com.jan.quicktra.presentation.main.DetailsPlate
 import com.jan.quicktra.presentation.main.LanguagePlate
 import com.jan.quicktra.presentation.main.LanguageSheet
 import com.jan.quicktra.presentation.main.PLATE_GAP
+import com.jan.quicktra.presentation.main.WideButton
 import com.jan.quicktra.presentation.main.listPadding
 import com.jan.quicktra.presentation.main.nameInAppLanguage
 import com.jan.quicktra.ui.glass.EtchStyle
@@ -46,6 +46,7 @@ import quicktra.shared.generated.resources.language_polish_own
 import quicktra.shared.generated.resources.settings_app_language
 import quicktra.shared.generated.resources.settings_app_language_info
 import quicktra.shared.generated.resources.settings_info
+import quicktra.shared.generated.resources.settings_legal
 import quicktra.shared.generated.resources.settings_reset_onboarding
 import quicktra.shared.generated.resources.settings_save_error
 import quicktra.shared.generated.resources.settings_translation_language
@@ -74,14 +75,12 @@ fun SettingsContent(
         LanguageSetting.entries.forEach { setting ->
             Setting(setting, state.language(setting), onAction)
         }
+        WideButton(stringResource(Res.string.settings_legal), onClick = { onAction(SettingsAction.LegalClicked) })
         if (state.canResetOnboarding) {
-            GlassButton(
+            WideButton(
+                stringResource(Res.string.settings_reset_onboarding),
                 onClick = { onAction(SettingsAction.ResetOnboardingClicked) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = BAR_HEIGHT),
-                cornerRadius = BAR_HEIGHT / 2,
-            ) {
-                EtchedText(stringResource(Res.string.settings_reset_onboarding), BAR_FONT_SIZE, style = GLOWING)
-            }
+            )
         }
     }
 

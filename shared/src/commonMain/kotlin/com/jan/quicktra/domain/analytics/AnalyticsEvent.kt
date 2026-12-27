@@ -1,7 +1,6 @@
 package com.jan.quicktra.domain.analytics
 
 import com.jan.quicktra.domain.model.Language
-import com.jan.quicktra.domain.model.TranslatedWord
 import com.jan.quicktra.domain.model.Translation
 import kotlin.time.Duration
 
@@ -9,8 +8,9 @@ import kotlin.time.Duration
  * Every event of the app. [name] and the keys of [properties] are what PostHog stores, so a changed one
  * starts from zero there. All durations are in milliseconds.
  *
- * A phrase comes with two texts: `requested_phrase` is what the user typed, and `phrase` is how the service
- * understood it. `translation_id` is its id in the database, which is only unique on one phone.
+ * What the user typed and what came back for it is never in an event, and neither is anything that could quote
+ * it. The privacy policy and the App Store label say so. `translation_id` is the id of a translation in the
+ * database, which is only unique on one phone.
  */
 sealed interface AnalyticsEvent {
     val name: String
@@ -41,13 +41,11 @@ sealed interface AnalyticsEvent {
     /** @param requestId is also in the event of the result or the error. */
     data class TranslationRequested(
         val requestId: String,
-        val requestedPhrase: String,
         val targetLanguage: String,
     ) : AnalyticsEvent {
         override val name = "translation_requested"
         override val properties = mapOf(
             "request_id" to requestId,
-            "requested_phrase" to requestedPhrase,
             "target_language" to targetLanguage,
         )
     }
@@ -82,7 +80,7 @@ sealed interface AnalyticsEvent {
             "action" to action.id,
             "error_type" to type.id,
             "error_class" to cause::class.simpleName,
-            "error_message" to cause.message,
+            "error_message" to cause.message.takeUnless { type.canQuoteAnswer },
         )
     }
 
@@ -107,13 +105,10 @@ sealed interface AnalyticsEvent {
     }
 
     /** @param source the phrase that the word is from. The newest one, if there are several. */
-    data class WordClicked(val word: TranslatedWord, val source: Translation?) : AnalyticsEvent {
+    data class WordClicked(val source: Translation?) : AnalyticsEvent {
         override val name = "word_clicked"
-        override val properties = word.details() + mapOf(
+        override val properties = mapOf(
             "translation_id" to source?.id,
-            "requested_phrase" to source?.sourceText,
-            "phrase" to source?.phrase,
-            "translation" to source?.translation,
             "target_language" to source?.targetLanguage,
         )
     }
@@ -147,18 +142,19 @@ sealed interface AnalyticsEvent {
     ) : AnalyticsEvent
 }
 
-enum class ErrorType(val id: String) {
+/** @param canQuoteAnswer whether the message of such an error can have parts of a translation in it. */
+enum class ErrorType(val id: String, val canQuoteAnswer: Boolean = false) {
     /** The service can't be reached, usually because the phone is offline. */
     Network("network"),
     Timeout("timeout"),
 
     /** The service answered with an error. */
-    Service("service"),
+    Service("service", canQuoteAnswer = true),
 
     /** The service answered with something that the app can't read. */
-    BadResponse("bad_response"),
+    BadResponse("bad_response", canQuoteAnswer = true),
     Storage("storage"),
-    Unknown("unknown"),
+    Unknown("unknown", canQuoteAnswer = true),
 }
 
 enum class FailedAction(val id: String) {
@@ -170,20 +166,8 @@ enum class FailedAction(val id: String) {
 
 private fun Translation.details(): Map<String, Any?> = mapOf(
     "translation_id" to id,
-    "requested_phrase" to sourceText,
     "target_language" to targetLanguage,
-    "phrase" to phrase,
-    "translation" to translation,
-    "words" to words.map { it.details() },
-    "explanation" to explanation,
     "created_at" to createdAt.toString(),
-)
-
-private fun TranslatedWord.details(): Map<String, Any?> = mapOf(
-    "word" to word,
-    "reading" to reading,
-    "meaning" to meaning,
-    "explanation" to explanation,
 )
 
 private fun Screen.details(): Map<String, Any?> = mapOf("screen" to id)

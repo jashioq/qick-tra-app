@@ -105,9 +105,31 @@ internal class GlassSheetState(private val coroutineScope: CoroutineScope) {
     private var owner: Any? = null
     private var onDismiss: () -> Unit = {}
     private var motion: Job? = null
+    private var isWarmingUp = false
+
+    /** Draws a sheet with [content] as if it were open, for [ShaderWarmUp]. Nobody can use it. */
+    fun warmUp(content: GlassSheetContent) {
+        if (this.content != null) return
+        isWarmingUp = true
+        this.content = content
+        progress = 1f
+    }
+
+    fun endWarmUp() {
+        if (!isWarmingUp) return
+        isWarmingUp = false
+        progress = 0f
+        content = null
+        travel = 0f
+    }
 
     /** [owner] tells sheets apart: a new one can open while the last one is still closing. */
     fun open(owner: Any, onDismiss: () -> Unit, content: GlassSheetContent) {
+        if (isWarmingUp) {
+            // Takes its place, and comes up from below like any other.
+            isWarmingUp = false
+            progress = 0f
+        }
         this.owner = owner
         this.onDismiss = onDismiss
         this.content = content

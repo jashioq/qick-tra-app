@@ -18,6 +18,7 @@ import androidx.navigationevent.NavigationEvent
 import com.jan.quicktra.domain.analytics.Screen
 import com.jan.quicktra.presentation.main.details.DetailsScreen
 import com.jan.quicktra.presentation.main.home.HomeScreen
+import com.jan.quicktra.presentation.main.legal.LegalScreen
 import com.jan.quicktra.presentation.main.screen2.Screen2Screen
 import com.jan.quicktra.presentation.main.worddetails.WordDetailsScreen
 
@@ -32,6 +33,7 @@ fun MainNavigation(modifier: Modifier = Modifier) {
         when (backStack.lastOrNull()) {
             is Route.Details -> Screen.TranslationDetails
             is Route.WordDetails -> Screen.WordDetails
+            is Route.Legal -> Screen.Legal
             is Route.Screen2 -> Screen.Screen2
             else -> homePage
         },
@@ -64,6 +66,9 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                     onOpenWord = { word ->
                         if (backStack.lastOrNull() == route) backStack.add(Route.WordDetails(word))
                     },
+                    onOpenLegal = {
+                        if (backStack.lastOrNull() == route) backStack.add(Route.Legal)
+                    },
                     onPageShown = { page -> homePage = page },
                 )
             }
@@ -78,6 +83,9 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                     word = route.word,
                     onBack = { if (backStack.lastOrNull() == route) backStack.removeLastOrNull() },
                 )
+            }
+            entry<Route.Legal> { route ->
+                LegalScreen(onBack = { if (backStack.lastOrNull() == route) backStack.removeLastOrNull() })
             }
             entry<Route.Screen2> { route ->
                 Screen2Screen(text = route.text)

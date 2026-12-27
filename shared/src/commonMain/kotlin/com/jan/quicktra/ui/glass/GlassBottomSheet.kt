@@ -201,7 +201,7 @@ private fun SheetContent(sheet: GlassSheetState, content: GlassSheetContent) {
 // finger is.
 
 @Composable
-private fun ScrollingColumn(content: @Composable ColumnScope.() -> Unit) {
+internal fun ScrollingColumn(content: @Composable ColumnScope.() -> Unit) {
     val state = rememberScrollState()
     Column(
         modifier = Modifier

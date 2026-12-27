@@ -38,6 +38,8 @@ class SettingsViewModel(
             is SettingsAction.SettingClicked -> open(SettingsSheet.Picker(action.setting))
             is SettingsAction.LanguageClicked -> choose(action.setting, action.language)
             SettingsAction.SheetDismissed -> _state.update { it.copy(isSheetOpen = false) }
+            // The screen opens it.
+            SettingsAction.LegalClicked -> Unit
             SettingsAction.ResetOnboardingClicked -> resetOnboarding()
         }
     }
